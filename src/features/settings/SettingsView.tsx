@@ -12,7 +12,7 @@ export function SettingsView() {
           Default alert threshold
           <input defaultValue="50" aria-label="Default alert threshold" />
         </label>
-        <button className="primary-button" type="button">
+        <button className="primary-button" disabled type="button">
           Save settings
         </button>
       </section>

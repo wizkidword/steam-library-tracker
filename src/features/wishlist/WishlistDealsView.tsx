@@ -12,7 +12,7 @@ export function WishlistDealsView() {
           <h1>Wishlist Deals</h1>
           <p>US/USD, authorized stores only, sorted low to high.</p>
         </div>
-        <button className="primary-button" type="button">
+        <button className="primary-button" disabled type="button">
           Refresh prices
         </button>
       </header>

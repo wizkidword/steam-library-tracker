@@ -12,7 +12,9 @@ export function DataTable<T>({ columns, rows, rowKey }: DataTableProps<T>) {
       <thead>
         <tr>
           {columns.map((column) => (
-            <th key={column.key}>{column.header}</th>
+            <th key={column.key} scope="col">
+              {column.header}
+            </th>
           ))}
         </tr>
       </thead>

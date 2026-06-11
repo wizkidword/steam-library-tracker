@@ -104,6 +104,12 @@ select {
   cursor: pointer;
 }
 
+.primary-button:disabled {
+  background: #90a4bd;
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
 .data-table {
   width: 100%;
   border-collapse: collapse;

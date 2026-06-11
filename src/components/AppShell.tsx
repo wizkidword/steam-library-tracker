@@ -30,6 +30,7 @@ export function AppShell({ activeSection, onSectionChange, children }: AppShellP
         <nav className="nav-list" aria-label="Primary">
           {navItems.map((item) => (
             <button
+              aria-current={item.id === activeSection ? "page" : undefined}
               className={item.id === activeSection ? "nav-item active" : "nav-item"}
               key={item.id}
               onClick={() => onSectionChange(item.id)}
