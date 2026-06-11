@@ -3,6 +3,8 @@
 .worktrees/
 node_modules/
 dist/
+coverage/
 target/
 src-tauri/target/
+src-tauri/gen/schemas/
 *.log
