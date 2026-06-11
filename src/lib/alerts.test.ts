@@ -37,6 +37,32 @@ describe("evaluateDealAlert", () => {
     });
   });
 
+  it("matches a new historical low when target price and discount miss", () => {
+    expect(evaluateDealAlert({ ...baseDeal, isNewHistoricalLow: true }, { globalDiscountPercent: 50 })).toEqual({
+      matched: true,
+      reason: "New historical low",
+    });
+  });
+
+  it("prioritizes target price over discount threshold", () => {
+    expect(
+      evaluateDealAlert(
+        { ...baseDeal, bestPrice: { amountCents: 999, currency: "USD" }, discountPercent: 50, targetPrice: { amountCents: 1000, currency: "USD" } },
+        { globalDiscountPercent: 50 },
+      ),
+    ).toEqual({
+      matched: true,
+      reason: "Target price met",
+    });
+  });
+
+  it("prioritizes discount threshold over new historical low", () => {
+    expect(evaluateDealAlert({ ...baseDeal, discountPercent: 50, isNewHistoricalLow: true }, { globalDiscountPercent: 50 })).toEqual({
+      matched: true,
+      reason: "50% off",
+    });
+  });
+
   it("does not match when price and discount miss the rules", () => {
     expect(evaluateDealAlert(baseDeal, { globalDiscountPercent: 50 })).toEqual({
       matched: false,
