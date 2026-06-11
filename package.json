@@ -1,5 +1,6 @@
 {
-  "name": "steam-wl-vite-temp",
+  "name": "steam-library-tracker",
+  "description": "Local Steam library and wishlist tracker.",
   "private": true,
   "version": "0.0.0",
   "type": "module",
