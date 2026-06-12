@@ -17,11 +17,18 @@ export default function App() {
   const libraryGames = dashboard?.libraryGames ?? [];
   const syncRuns = dashboard?.syncRuns ?? [];
   const isRefreshing = status === "refreshing";
+  const lastSuccessfulSync = syncRuns.find((run) => run.status === "success")?.finishedAtIso ?? null;
 
   return (
     <AppShell activeSection={activeSection} onSectionChange={setActiveSection}>
       {status === "loading" && <div className="status-banner">Loading local tracker data</div>}
-      {status === "error" && <div className="status-banner error">{error}</div>}
+      {status === "refreshing" && <div className="status-banner">Refreshing Steam and price data</div>}
+      {status === "ready" && lastSuccessfulSync && (
+        <div className="status-banner">Last successful sync: {lastSuccessfulSync}</div>
+      )}
+      {status === "error" && (
+        <div className="status-banner error">{error}. Showing cached data when available.</div>
+      )}
       {activeSection === "wishlist" && <WishlistDealsView deals={wishlistDeals} isRefreshing={isRefreshing} onRefresh={refresh} />}
       {activeSection === "library" && <LibraryView games={libraryGames} />}
       {activeSection === "unplayed" && <UnplayedView games={libraryGames} />}

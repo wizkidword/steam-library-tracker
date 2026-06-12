@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { refreshNow } from "./lib/api";
 import App from "./App";
 
 vi.mock("./lib/api", () => {
@@ -119,5 +120,16 @@ describe("App", () => {
     expect(screen.getByLabelText("Steam Web API key")).toBeInTheDocument();
     expect(screen.getByLabelText("IsThereAnyDeal API key")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save setup" })).toBeEnabled();
+  });
+
+  it("shows cached-data error guidance when refresh fails", async () => {
+    vi.mocked(refreshNow).mockRejectedValueOnce(new Error("Steam library: unavailable"));
+    render(<App />);
+    expect(await screen.findByText("Example Strategy Game")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Refresh prices" }));
+
+    expect(await screen.findByText(/Steam library: unavailable/i)).toBeInTheDocument();
+    expect(screen.getByText("Example Strategy Game")).toBeInTheDocument();
   });
 });

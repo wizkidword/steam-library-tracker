@@ -18,7 +18,7 @@ export function WishlistDealsView({ deals, isRefreshing, onRefresh }: WishlistDe
           <h1>Wishlist Deals</h1>
           <p>US/USD, authorized stores only, sorted low to high.</p>
         </div>
-        <button className="primary-button" disabled={isRefreshing} onClick={onRefresh} type="button">
+        <button aria-busy={isRefreshing} className="primary-button" disabled={isRefreshing} onClick={onRefresh} type="button">
           {isRefreshing ? "Refreshing..." : "Refresh prices"}
         </button>
       </header>

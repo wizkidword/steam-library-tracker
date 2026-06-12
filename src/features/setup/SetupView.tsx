@@ -21,6 +21,9 @@ export function SetupView() {
 
   return (
     <form className="setup-form" onSubmit={handleSubmit}>
+      <p className="setup-guidance">
+        SteamID and alert defaults stay in the local database. API keys are stored in Windows Credential Manager.
+      </p>
       <label>
         SteamID64 or profile URL
         <input
