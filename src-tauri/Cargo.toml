@@ -25,3 +25,5 @@ tauri-plugin-log = "2"
 thiserror = "2.0.18"
 chrono = { version = "0.4.45", features = ["serde"] }
 tokio = { version = "1.52.3", features = ["macros", "rt-multi-thread"] }
+sqlx = { version = "0.8.6", features = ["runtime-tokio-rustls", "sqlite", "chrono", "json"] }
+directories = "6.0.0"
