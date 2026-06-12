@@ -2,7 +2,7 @@ use crate::config::{SettingsService, SetupStatusDto};
 use crate::db::Repository;
 use crate::error::CommandError;
 use crate::models::DashboardPayloadDto;
-use crate::sync::{FakeProviders, RefreshOrchestrator};
+use crate::sync::{RefreshOrchestrator, SteamItadProviders};
 use tauri::AppHandle;
 use tauri_plugin_notification::NotificationExt;
 
@@ -38,7 +38,18 @@ pub async fn refresh_now(app: AppHandle) -> Result<DashboardPayloadDto, CommandE
     let repo = Repository::from_app_handle(&app)
         .await
         .map_err(CommandError::from)?;
-    let providers = FakeProviders::with_one_unplayed_game();
+    let settings = SettingsService::for_app(&app)
+        .await
+        .map_err(CommandError::from)?;
+    let credentials = settings
+        .load_refresh_credentials()
+        .await
+        .map_err(CommandError::from)?;
+    let providers = SteamItadProviders::new(
+        credentials.steam_id,
+        credentials.steam_api_key,
+        credentials.itad_api_key,
+    );
     let orchestrator = RefreshOrchestrator::new(repo, providers);
     orchestrator
         .refresh_now()

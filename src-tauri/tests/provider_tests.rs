@@ -1,5 +1,7 @@
-use steam_library_tracker_lib::itad::parse_lookup_response;
-use steam_library_tracker_lib::steam::{parse_owned_games, parse_store_price};
+use steam_library_tracker_lib::itad::{
+    parse_lookup_response, parse_prices_response, parse_shop_lookup_response,
+};
+use steam_library_tracker_lib::steam::{parse_owned_games, parse_store_price, parse_wishlist};
 
 #[test]
 fn parses_owned_games_playtime() {
@@ -22,4 +24,56 @@ fn parses_itad_lookup() {
     let json = r#"{"found":true,"game":{"id":"018d-test","title":"Zero Minutes"}}"#;
     let lookup = parse_lookup_response(json).unwrap();
     assert_eq!(lookup.game_id.unwrap(), "018d-test");
+}
+
+#[test]
+fn parses_public_steam_wishlist() {
+    let json = r#"{"10":{"name":"Zero Minutes","capsule":"https://cdn.example/10.jpg"},"20":{"name":"Builder Game"}}"#;
+    let wishlist = parse_wishlist(json).unwrap();
+
+    assert_eq!(wishlist.len(), 2);
+    assert_eq!(wishlist[0].app_id, 10);
+    assert_eq!(wishlist[0].title, "Zero Minutes");
+    assert_eq!(
+        wishlist[0].capsule_url.as_deref(),
+        Some("https://cdn.example/10.jpg")
+    );
+}
+
+#[test]
+fn parses_itad_steam_shop_lookup() {
+    let json = r#"{"app/10":"018d-test","app/20":null}"#;
+    let mappings = parse_shop_lookup_response(json).unwrap();
+
+    assert_eq!(mappings.get(&10).map(String::as_str), Some("018d-test"));
+    assert!(!mappings.contains_key(&20));
+}
+
+#[test]
+fn parses_itad_prices_response() {
+    let json = r#"[{
+        "id":"018d-test",
+        "historyLow":{"all":{"amount":4.99,"amountInt":499,"currency":"USD"}},
+        "deals":[{
+            "shop":{"id":61,"name":"Steam"},
+            "price":{"amount":9.99,"amountInt":999,"currency":"USD"},
+            "regular":{"amount":19.99,"amountInt":1999,"currency":"USD"},
+            "cut":50,
+            "url":"https://itad.link/steam"
+        },{
+            "shop":{"id":6,"name":"Fanatical"},
+            "price":{"amount":7.99,"amountInt":799,"currency":"USD"},
+            "regular":{"amount":19.99,"amountInt":1999,"currency":"USD"},
+            "cut":60,
+            "url":"https://itad.link/fanatical"
+        }]
+    }]"#;
+
+    let prices = parse_prices_response(json).unwrap();
+
+    assert_eq!(prices[0].game_id, "018d-test");
+    assert_eq!(prices[0].best_price.amount_cents, 799);
+    assert_eq!(prices[0].best_store, "Fanatical");
+    assert_eq!(prices[0].discount_percent, 60);
+    assert_eq!(prices[0].historical_low.as_ref().unwrap().amount_cents, 499);
 }

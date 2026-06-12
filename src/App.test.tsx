@@ -122,6 +122,12 @@ describe("App", () => {
     expect(screen.getByRole("button", { name: "Save setup" })).toBeEnabled();
   });
 
+  it("shows the latest sync message in the status banner", async () => {
+    render(<App />);
+
+    expect(await screen.findByText(/Seed refresh complete/i)).toBeInTheDocument();
+  });
+
   it("shows cached-data error guidance when refresh fails", async () => {
     vi.mocked(refreshNow).mockRejectedValueOnce(new Error("Steam library: unavailable"));
     render(<App />);

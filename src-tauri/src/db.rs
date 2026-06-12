@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use directories::ProjectDirs;
 use sqlx::{
     sqlite::{SqliteConnectOptions, SqlitePoolOptions},
-    Row, SqlitePool,
+    QueryBuilder, Row, SqlitePool,
 };
 use tauri::{AppHandle, Manager};
 
@@ -79,6 +79,8 @@ impl Repository {
     }
 
     pub async fn upsert_library_games(&self, games: &[LibraryGameDto]) -> Result<(), AppError> {
+        let current_app_ids = games.iter().map(|game| game.app_id).collect::<Vec<_>>();
+
         for game in games {
             sqlx::query(
                 "INSERT INTO library_items (
@@ -110,6 +112,33 @@ impl Repository {
             .await
             .map_err(|error| AppError::Database(error.to_string()))?;
         }
+
+        self.delete_library_games_not_in(&current_app_ids).await?;
+
+        Ok(())
+    }
+
+    async fn delete_library_games_not_in(&self, current_app_ids: &[i64]) -> Result<(), AppError> {
+        if current_app_ids.is_empty() {
+            sqlx::query("DELETE FROM library_items")
+                .execute(&self.pool)
+                .await
+                .map_err(|error| AppError::Database(error.to_string()))?;
+            return Ok(());
+        }
+
+        let mut builder = QueryBuilder::new("DELETE FROM library_items WHERE app_id NOT IN (");
+        let mut separated = builder.separated(", ");
+        for app_id in current_app_ids {
+            separated.push_bind(app_id);
+        }
+        separated.push_unseparated(")");
+
+        builder
+            .build()
+            .execute(&self.pool)
+            .await
+            .map_err(|error| AppError::Database(error.to_string()))?;
 
         Ok(())
     }
@@ -170,6 +199,10 @@ impl Repository {
     }
 
     pub async fn upsert_wishlist_deals(&self, deals: &[WishlistDealDto]) -> Result<(), AppError> {
+        let current_app_ids = deals.iter().map(|deal| deal.app_id).collect::<Vec<_>>();
+        self.deactivate_wishlist_items_not_in(&current_app_ids)
+            .await?;
+
         for deal in deals {
             sqlx::query(
                 "INSERT INTO wishlist_items (
@@ -194,6 +227,35 @@ impl Repository {
             .await
             .map_err(|error| AppError::Database(error.to_string()))?;
         }
+
+        Ok(())
+    }
+
+    async fn deactivate_wishlist_items_not_in(
+        &self,
+        current_app_ids: &[i64],
+    ) -> Result<(), AppError> {
+        if current_app_ids.is_empty() {
+            sqlx::query("UPDATE wishlist_items SET active = 0")
+                .execute(&self.pool)
+                .await
+                .map_err(|error| AppError::Database(error.to_string()))?;
+            return Ok(());
+        }
+
+        let mut builder =
+            QueryBuilder::new("UPDATE wishlist_items SET active = 0 WHERE app_id NOT IN (");
+        let mut separated = builder.separated(", ");
+        for app_id in current_app_ids {
+            separated.push_bind(app_id);
+        }
+        separated.push_unseparated(")");
+
+        builder
+            .build()
+            .execute(&self.pool)
+            .await
+            .map_err(|error| AppError::Database(error.to_string()))?;
 
         Ok(())
     }

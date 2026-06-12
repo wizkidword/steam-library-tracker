@@ -27,6 +27,13 @@ pub struct SetupStatusDto {
     pub has_itad_api_key: bool,
 }
 
+#[derive(Debug, Clone)]
+pub struct RefreshCredentials {
+    pub steam_id: String,
+    pub steam_api_key: String,
+    pub itad_api_key: String,
+}
+
 #[async_trait]
 pub trait SecretStore: Clone + Send + Sync {
     async fn set_secret(&self, key: &str, value: &str) -> Result<(), AppError>;
@@ -204,10 +211,29 @@ impl<S: SecretStore, T: SettingsStore> SettingsService<S, T> {
             return Err(AppError::Config("SteamID is required".into()));
         }
 
-        self.secrets
-            .set_secret(STEAM_API_KEY, steam_api_key)
-            .await?;
-        self.secrets.set_secret(ITAD_API_KEY, itad_api_key).await?;
+        let steam_api_key = steam_api_key.trim();
+        let itad_api_key = itad_api_key.trim();
+
+        if steam_api_key.is_empty() {
+            if !self.secrets.has_secret(STEAM_API_KEY).await? {
+                return Err(AppError::Config("Steam Web API key is required".into()));
+            }
+        } else {
+            self.secrets
+                .set_secret(STEAM_API_KEY, steam_api_key)
+                .await?;
+        }
+
+        if itad_api_key.is_empty() {
+            if !self.secrets.has_secret(ITAD_API_KEY).await? {
+                return Err(AppError::Config(
+                    "IsThereAnyDeal API key is required".into(),
+                ));
+            }
+        } else {
+            self.secrets.set_secret(ITAD_API_KEY, itad_api_key).await?;
+        }
+
         self.settings
             .set_value(STEAM_ID_SETTING, steam_id.trim())
             .await?;
@@ -235,6 +261,38 @@ impl<S: SecretStore, T: SettingsStore> SettingsService<S, T> {
             default_discount_threshold: threshold,
             has_steam_api_key: self.secrets.has_secret(STEAM_API_KEY).await?,
             has_itad_api_key: self.secrets.has_secret(ITAD_API_KEY).await?,
+        })
+    }
+
+    pub async fn load_refresh_credentials(&self) -> Result<RefreshCredentials, AppError> {
+        let setup = self.load_setup().await?;
+        if setup.steam_id.trim().is_empty() {
+            return Err(AppError::Config(
+                "SteamID is required before refresh".into(),
+            ));
+        }
+
+        let steam_api_key = self
+            .secrets
+            .get_secret(STEAM_API_KEY)
+            .await?
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| {
+                AppError::Config("Steam Web API key is required before refresh".into())
+            })?;
+        let itad_api_key = self
+            .secrets
+            .get_secret(ITAD_API_KEY)
+            .await?
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| {
+                AppError::Config("IsThereAnyDeal API key is required before refresh".into())
+            })?;
+
+        Ok(RefreshCredentials {
+            steam_id: setup.steam_id,
+            steam_api_key,
+            itad_api_key,
         })
     }
 }
