@@ -27,3 +27,5 @@ chrono = { version = "0.4.45", features = ["serde"] }
 tokio = { version = "1.52.3", features = ["macros", "rt-multi-thread"] }
 sqlx = { version = "0.8.6", features = ["runtime-tokio-rustls", "sqlite", "chrono", "json"] }
 directories = "6.0.0"
+keyring = { version = "3.6.3", features = ["windows-native"] }
+async-trait = "0.1.89"

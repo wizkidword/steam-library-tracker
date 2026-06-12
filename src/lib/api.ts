@@ -7,6 +7,28 @@ export interface DashboardPayload {
   syncRuns: SyncRun[];
 }
 
+export interface SetupStatus {
+  steamId: string;
+  defaultDiscountThreshold: number;
+  hasSteamApiKey: boolean;
+  hasItadApiKey: boolean;
+}
+
+export interface SaveSetupInput {
+  steamId: string;
+  steamApiKey: string;
+  itadApiKey: string;
+  defaultDiscountThreshold: number;
+}
+
 export function loadDashboard(): Promise<DashboardPayload> {
   return invoke<DashboardPayload>("load_dashboard");
+}
+
+export function loadSetupStatus(): Promise<SetupStatus> {
+  return invoke<SetupStatus>("load_setup_status");
+}
+
+export function saveSetup(input: SaveSetupInput): Promise<void> {
+  return invoke<void>("save_setup", { ...input });
 }

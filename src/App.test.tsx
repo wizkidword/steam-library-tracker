@@ -36,10 +36,13 @@ describe("App", () => {
     expect(screen.getAllByRole("columnheader")[0]).toHaveAttribute("scope", "col");
   });
 
-  it("keeps future backend actions disabled", async () => {
+  it("shows setup controls while keeping refresh disabled", async () => {
     render(<App />);
     expect(screen.getByRole("button", { name: "Refresh prices" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Settings" }));
-    expect(screen.getByRole("button", { name: "Save settings" })).toBeDisabled();
+    expect(screen.getByLabelText("SteamID64 or profile URL")).toBeInTheDocument();
+    expect(screen.getByLabelText("Steam Web API key")).toBeInTheDocument();
+    expect(screen.getByLabelText("IsThereAnyDeal API key")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save setup" })).toBeEnabled();
   });
 });

@@ -1,3 +1,5 @@
+import { SetupView } from "../setup/SetupView";
+
 export function SettingsView() {
   return (
     <div className="view-stack">
@@ -7,14 +9,8 @@ export function SettingsView() {
           <p>Steam profile, API keys, alerts, notifications, and local data controls.</p>
         </div>
       </header>
-      <section className="settings-grid">
-        <label>
-          Default alert threshold
-          <input defaultValue="50" aria-label="Default alert threshold" />
-        </label>
-        <button className="primary-button" disabled type="button">
-          Save settings
-        </button>
+      <section className="settings-panel">
+        <SetupView />
       </section>
     </div>
   );

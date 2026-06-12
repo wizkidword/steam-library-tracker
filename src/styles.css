@@ -135,7 +135,8 @@ select {
 }
 
 .empty-state,
-.settings-grid {
+.settings-grid,
+.settings-panel {
   background: white;
   border: 1px solid #d8e0eb;
   border-radius: 8px;
@@ -147,4 +148,53 @@ select {
   grid-template-columns: 260px max-content;
   gap: 12px;
   align-items: end;
+}
+
+.setup-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(260px, 1fr));
+  gap: 14px;
+  max-width: 860px;
+}
+
+.setup-form label {
+  display: grid;
+  gap: 6px;
+  color: #334155;
+  font-weight: 700;
+}
+
+.setup-form input {
+  min-height: 38px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 8px 10px;
+  color: #17202f;
+}
+
+.checkbox-row {
+  display: flex !important;
+  align-items: center;
+  grid-template-columns: none;
+}
+
+.checkbox-row input {
+  min-height: auto;
+  width: 16px;
+  height: 16px;
+}
+
+.form-note,
+.form-error {
+  margin: 0;
+  align-self: center;
+  font-weight: 700;
+}
+
+.form-note {
+  color: #0f766e;
+}
+
+.form-error {
+  color: #b91c1c;
 }
