@@ -10,6 +10,7 @@ vi.mock("./lib/api", () => {
       {
         appId: 111111,
         title: "Example Strategy Game",
+        capsuleUrl: "https://cdn.example.test/strategy.jpg",
         steamPrice: { amountCents: 1499, currency: "USD" },
         bestPrice: { amountCents: 999, currency: "USD" },
         bestStore: "Fanatical",
@@ -24,6 +25,7 @@ vi.mock("./lib/api", () => {
       {
         appId: 222222,
         title: "Example RPG",
+        capsuleUrl: "https://cdn.example.test/rpg.jpg",
         steamPrice: { amountCents: 2999, currency: "USD" },
         bestPrice: { amountCents: 2999, currency: "USD" },
         bestStore: "Steam",
@@ -40,6 +42,7 @@ vi.mock("./lib/api", () => {
       {
         appId: 111111,
         title: "Example Strategy Game",
+        capsuleUrl: "https://cdn.example.test/strategy.jpg",
         playtimeForeverMinutes: 0,
         achievementUnlocked: 0,
         achievementTotal: 80,
@@ -87,6 +90,37 @@ describe("App", () => {
     expect(await screen.findByText("Example Strategy Game")).toBeInTheDocument();
   });
 
+  it("shows wishlist games as selectable cover cards", async () => {
+    render(<App />);
+
+    expect(await screen.findByRole("button", { name: "List view" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("img", { name: "Example Strategy Game cover" })).toHaveAttribute("src", "https://cdn.example.test/strategy.jpg");
+
+    await userEvent.click(screen.getByRole("button", { name: "Example Strategy Game" }));
+
+    expect(screen.getByRole("heading", { name: "Steam page preview" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Steam page" })).toHaveAttribute(
+      "href",
+      "https://store.steampowered.com/app/111111/"
+    );
+  });
+
+  it("switches the library between card list and card grid views", async () => {
+    render(<App />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Library" }));
+    expect(await screen.findByRole("button", { name: "List view" })).toHaveAttribute("aria-pressed", "true");
+
+    await userEvent.click(screen.getByRole("button", { name: "Grid view" }));
+
+    expect(screen.getByRole("button", { name: "Grid view" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("library-card-collection")).toHaveClass("game-card-grid");
+    expect(screen.getByRole("img", { name: "Example Builder cover" })).toHaveAttribute(
+      "src",
+      "https://cdn.cloudflare.steamstatic.com/steam/apps/333333/header.jpg"
+    );
+  });
+
   it("shows strict unplayed games", async () => {
     render(<App />);
     await userEvent.click(screen.getByRole("button", { name: "Unplayed" }));
@@ -107,8 +141,9 @@ describe("App", () => {
     expect(screen.getAllByRole("cell", { name: "1" })).toHaveLength(2);
   });
 
-  it("marks table headers as column scopes", () => {
+  it("marks table headers as column scopes", async () => {
     render(<App />);
+    await userEvent.click(screen.getByRole("button", { name: "Stats" }));
     expect(screen.getAllByRole("columnheader")[0]).toHaveAttribute("scope", "col");
   });
 
