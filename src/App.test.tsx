@@ -146,6 +146,14 @@ describe("App", () => {
     openSpy.mockRestore();
   });
 
+  it("keeps selected game details docked while browsing long lists", async () => {
+    render(<App />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Example Strategy Game" }));
+
+    expect(screen.getByLabelText("Example Strategy Game details")).toHaveAttribute("data-layout", "docked");
+  });
+
   it("switches the library between card list and card grid views", async () => {
     render(<App />);
 

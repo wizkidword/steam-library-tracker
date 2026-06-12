@@ -29,7 +29,7 @@ export function GameDetailPanel({ children, extraAction, game, metrics, onClose 
   }
 
   return (
-    <aside aria-label={`${game.title} details`} className="game-detail-panel">
+    <aside aria-label={`${game.title} details`} className="game-detail-panel" data-layout="docked">
       <div className="game-detail-art">
         <img alt={`${game.title} cover`} src={getGameCoverUrl(game)} />
         <button aria-label="Close preview" className="icon-button detail-close" onClick={onClose} title="Close preview" type="button">

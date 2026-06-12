@@ -193,14 +193,12 @@ select {
 }
 
 .game-browser {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 370px);
-  align-items: start;
-  gap: 16px;
+  display: block;
+  padding-right: 386px;
 }
 
 .game-browser.single {
-  grid-template-columns: minmax(0, 1fr);
+  padding-right: 0;
 }
 
 .game-card-collection {
@@ -375,9 +373,13 @@ select {
 }
 
 .game-detail-panel {
-  position: sticky;
-  top: 0;
-  overflow: hidden;
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 20;
+  width: min(370px, calc(100vw - 272px));
+  max-height: calc(100vh - 44px);
+  overflow: auto;
   border: 1px solid #d8e0eb;
   border-radius: 8px;
   background: white;
@@ -680,12 +682,13 @@ select {
   color: #637083;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1040px) {
   .game-browser {
-    grid-template-columns: minmax(0, 1fr);
+    padding-right: 0;
   }
 
   .game-detail-panel {
-    position: static;
+    left: 246px;
+    width: auto;
   }
 }
