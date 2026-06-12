@@ -9,9 +9,9 @@ interface StatsViewProps {
 export function StatsView({ games }: StatsViewProps) {
   const summary = getLibrarySummary(games);
   const rows = [
-    { metric: "Total games", value: summary.totalGames },
-    { metric: "Played games", value: summary.playedGames },
-    { metric: "Unplayed games", value: summary.unplayedGames },
+    { statName: "total_games", label: "Total games", value: summary.totalGames },
+    { statName: "played_games", label: "Played games", value: summary.playedGames },
+    { statName: "unplayed_games", label: "Unplayed games", value: summary.unplayedGames },
   ];
 
   return (
@@ -24,9 +24,10 @@ export function StatsView({ games }: StatsViewProps) {
       </header>
       <DataTable
         rows={rows}
-        rowKey={(row) => row.metric}
+        rowKey={(row) => row.statName}
         columns={[
-          { key: "metric", header: "Metric", render: (row) => <strong>{row.metric}</strong> },
+          { key: "stat", header: "Stat", render: (row) => <strong>{row.label}</strong> },
+          { key: "key", header: "Key", render: (row) => row.statName },
           { key: "value", header: "Value", render: (row) => row.value },
         ]}
       />

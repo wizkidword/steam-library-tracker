@@ -22,8 +22,12 @@ export function AchievementsView({ games }: AchievementsViewProps) {
           {
             key: "completion",
             header: "Completion",
-            render: (game) =>
-              game.achievementTotal === null ? "No achievement data" : `${game.achievementUnlocked}/${game.achievementTotal}`,
+            render: (game) => {
+              if (game.achievementTotal === null) return "No achievement data";
+              const unlocked = game.achievementUnlocked ?? 0;
+              const percent = game.achievementTotal === 0 ? 0 : Math.round((unlocked / game.achievementTotal) * 100);
+              return `${unlocked}/${game.achievementTotal} (${percent}%)`;
+            },
           },
         ]}
       />

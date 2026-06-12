@@ -67,6 +67,42 @@ pub struct AlertEventDto {
     pub emitted_at_iso: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct AchievementSummaryDto {
+    pub app_id: i64,
+    pub unlocked: Option<i64>,
+    pub total: Option<i64>,
+    pub percent_complete: Option<f64>,
+    pub last_synced_iso: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct StatSnapshotDto {
+    pub id: i64,
+    pub app_id: i64,
+    pub stat_name: String,
+    pub stat_value: f64,
+    pub captured_at_iso: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct PriceSnapshotDto {
+    pub id: i64,
+    pub app_id: i64,
+    pub captured_at_iso: String,
+    pub steam_amount_cents: Option<i64>,
+    pub best_amount_cents: Option<i64>,
+    pub currency: String,
+    pub best_store: Option<String>,
+    pub best_store_url: Option<String>,
+    pub discount_percent: i64,
+    pub historical_low_cents: Option<i64>,
+    pub is_new_historical_low: i64,
+}
+
 impl DashboardPayloadDto {
     pub fn seed() -> Self {
         Self {

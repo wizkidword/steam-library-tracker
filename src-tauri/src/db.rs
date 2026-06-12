@@ -9,7 +9,10 @@ use sqlx::{
 use tauri::{AppHandle, Manager};
 
 use crate::error::AppError;
-use crate::models::{AlertEventDto, LibraryGameDto, MoneyDto, SyncRunDto, WishlistDealDto};
+use crate::models::{
+    AchievementSummaryDto, AlertEventDto, LibraryGameDto, MoneyDto, PriceSnapshotDto,
+    StatSnapshotDto, SyncRunDto, WishlistDealDto,
+};
 
 pub async fn init_test_db() -> Result<SqlitePool, AppError> {
     let pool = SqlitePoolOptions::new()
@@ -356,6 +359,127 @@ impl Repository {
             "SELECT id, app_id, store, amount_cents, reason, emitted_at_iso
              FROM alert_events
              ORDER BY id DESC",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|error| AppError::Database(error.to_string()))
+    }
+
+    pub async fn upsert_achievement_summary(
+        &self,
+        summary: &AchievementSummaryDto,
+    ) -> Result<(), AppError> {
+        sqlx::query(
+            "INSERT INTO achievement_summaries (
+                app_id,
+                unlocked,
+                total,
+                percent_complete,
+                last_synced_iso
+             )
+             VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(app_id) DO UPDATE SET
+                unlocked = excluded.unlocked,
+                total = excluded.total,
+                percent_complete = excluded.percent_complete,
+                last_synced_iso = excluded.last_synced_iso",
+        )
+        .bind(summary.app_id)
+        .bind(summary.unlocked)
+        .bind(summary.total)
+        .bind(summary.percent_complete)
+        .bind(&summary.last_synced_iso)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| AppError::Database(error.to_string()))?;
+
+        sqlx::query(
+            "UPDATE library_items
+             SET achievement_unlocked = ?1,
+                 achievement_total = ?2,
+                 last_synced_iso = COALESCE(?3, last_synced_iso)
+             WHERE app_id = ?4",
+        )
+        .bind(summary.unlocked)
+        .bind(summary.total)
+        .bind(&summary.last_synced_iso)
+        .bind(summary.app_id)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| AppError::Database(error.to_string()))?;
+
+        Ok(())
+    }
+
+    pub async fn mark_achievements_unsupported(
+        &self,
+        app_id: i64,
+        last_synced_iso: &str,
+    ) -> Result<(), AppError> {
+        let summary = AchievementSummaryDto {
+            app_id,
+            unlocked: None,
+            total: None,
+            percent_complete: None,
+            last_synced_iso: Some(last_synced_iso.to_string()),
+        };
+        self.upsert_achievement_summary(&summary).await
+    }
+
+    pub async fn insert_stat_snapshots(
+        &self,
+        snapshots: &[StatSnapshotDto],
+    ) -> Result<(), AppError> {
+        for snapshot in snapshots {
+            sqlx::query(
+                "INSERT INTO stats_snapshots (app_id, stat_name, stat_value, captured_at_iso)
+                 VALUES (?1, ?2, ?3, ?4)",
+            )
+            .bind(snapshot.app_id)
+            .bind(&snapshot.stat_name)
+            .bind(snapshot.stat_value)
+            .bind(&snapshot.captured_at_iso)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| AppError::Database(error.to_string()))?;
+        }
+
+        Ok(())
+    }
+
+    pub async fn list_price_history(&self, app_id: i64) -> Result<Vec<PriceSnapshotDto>, AppError> {
+        sqlx::query_as::<_, PriceSnapshotDto>(
+            "SELECT
+                id,
+                app_id,
+                captured_at_iso,
+                steam_amount_cents,
+                best_amount_cents,
+                currency,
+                best_store,
+                best_store_url,
+                discount_percent,
+                historical_low_cents,
+                is_new_historical_low
+             FROM price_snapshots
+             WHERE app_id = ?1
+             ORDER BY captured_at_iso DESC, id DESC",
+        )
+        .bind(app_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|error| AppError::Database(error.to_string()))
+    }
+
+    pub async fn list_playtime_changes(&self) -> Result<Vec<LibraryGameDto>, AppError> {
+        self.list_library_games().await
+    }
+
+    pub async fn list_achievement_changes(&self) -> Result<Vec<AchievementSummaryDto>, AppError> {
+        sqlx::query_as::<_, AchievementSummaryDto>(
+            "SELECT app_id, unlocked, total, percent_complete, last_synced_iso
+             FROM achievement_summaries
+             ORDER BY app_id",
         )
         .fetch_all(&self.pool)
         .await

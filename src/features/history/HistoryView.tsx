@@ -23,6 +23,22 @@ export function HistoryView({ syncRuns }: HistoryViewProps) {
           { key: "message", header: "Message", render: (run) => run.message },
         ]}
       />
+      <section className="history-group">
+        <h2>Alerts</h2>
+        <p>No alert events captured yet.</p>
+      </section>
+      <section className="history-group">
+        <h2>Price History</h2>
+        <p>No price snapshots captured yet.</p>
+      </section>
+      <section className="history-group">
+        <h2>Playtime Changes</h2>
+        <p>No playtime changes captured yet.</p>
+      </section>
+      <section className="history-group">
+        <h2>Achievement Changes</h2>
+        <p>No achievement changes captured yet.</p>
+      </section>
     </div>
   );
 }

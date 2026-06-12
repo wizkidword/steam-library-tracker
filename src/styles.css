@@ -214,3 +214,20 @@ select {
 .form-error {
   color: #b91c1c;
 }
+
+.history-group {
+  background: white;
+  border: 1px solid #d8e0eb;
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+
+.history-group h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.history-group p {
+  margin: 0;
+  color: #637083;
+}
