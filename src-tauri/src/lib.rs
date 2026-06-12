@@ -5,6 +5,7 @@ pub mod error;
 pub mod itad;
 pub mod models;
 pub mod steam;
+pub mod sync;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -12,6 +13,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::load_dashboard,
             commands::load_setup_status,
+            commands::refresh_now,
             commands::save_setup
         ])
         .setup(|app| {

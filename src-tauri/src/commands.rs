@@ -1,11 +1,49 @@
 use crate::config::{SettingsService, SetupStatusDto};
+use crate::db::Repository;
 use crate::error::CommandError;
 use crate::models::DashboardPayloadDto;
+use crate::sync::{FakeProviders, RefreshOrchestrator};
 use tauri::AppHandle;
 
 #[tauri::command]
-pub async fn load_dashboard() -> Result<DashboardPayloadDto, CommandError> {
-    Ok(DashboardPayloadDto::seed())
+pub async fn load_dashboard(app: AppHandle) -> Result<DashboardPayloadDto, CommandError> {
+    let repo = Repository::from_app_handle(&app)
+        .await
+        .map_err(CommandError::from)?;
+    let payload = DashboardPayloadDto {
+        wishlist_deals: repo
+            .list_wishlist_deals()
+            .await
+            .map_err(CommandError::from)?,
+        library_games: repo
+            .list_library_games()
+            .await
+            .map_err(CommandError::from)?,
+        sync_runs: repo.list_sync_runs().await.map_err(CommandError::from)?,
+    };
+
+    if payload.wishlist_deals.is_empty()
+        && payload.library_games.is_empty()
+        && payload.sync_runs.is_empty()
+    {
+        Ok(DashboardPayloadDto::seed())
+    } else {
+        Ok(payload)
+    }
+}
+
+#[tauri::command]
+pub async fn refresh_now(app: AppHandle) -> Result<DashboardPayloadDto, CommandError> {
+    let repo = Repository::from_app_handle(&app)
+        .await
+        .map_err(CommandError::from)?;
+    let providers = FakeProviders::with_one_unplayed_game();
+    let orchestrator = RefreshOrchestrator::new(repo, providers);
+    orchestrator
+        .refresh_now()
+        .await
+        .map_err(CommandError::from)?;
+    orchestrator.dashboard().await.map_err(CommandError::from)
 }
 
 #[tauri::command]

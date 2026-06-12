@@ -56,6 +56,17 @@ pub struct DashboardPayloadDto {
     pub sync_runs: Vec<SyncRunDto>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct AlertEventDto {
+    pub id: i64,
+    pub app_id: i64,
+    pub store: String,
+    pub amount_cents: i64,
+    pub reason: String,
+    pub emitted_at_iso: String,
+}
+
 impl DashboardPayloadDto {
     pub fn seed() -> Self {
         Self {

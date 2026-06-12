@@ -25,6 +25,10 @@ export function loadDashboard(): Promise<DashboardPayload> {
   return invoke<DashboardPayload>("load_dashboard");
 }
 
+export function refreshNow(): Promise<DashboardPayload> {
+  return invoke<DashboardPayload>("refresh_now");
+}
+
 export function loadSetupStatus(): Promise<SetupStatus> {
   return invoke<SetupStatus>("load_setup_status");
 }

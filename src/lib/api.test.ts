@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { loadDashboard, loadSetupStatus, saveSetup } from "./api";
+import { loadDashboard, loadSetupStatus, refreshNow, saveSetup } from "./api";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -48,5 +48,15 @@ describe("setup commands", () => {
 
     await expect(saveSetup(input)).resolves.toBeUndefined();
     expect(invoke).toHaveBeenCalledWith("save_setup", input);
+  });
+});
+
+describe("refreshNow", () => {
+  it("invokes the backend refresh command", async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    vi.mocked(invoke).mockResolvedValue({ wishlistDeals: [], libraryGames: [], syncRuns: [] });
+
+    await expect(refreshNow()).resolves.toEqual({ wishlistDeals: [], libraryGames: [], syncRuns: [] });
+    expect(invoke).toHaveBeenCalledWith("refresh_now");
   });
 });
