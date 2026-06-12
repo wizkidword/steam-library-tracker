@@ -2,7 +2,9 @@ mod commands;
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod itad;
 pub mod models;
+pub mod steam;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
