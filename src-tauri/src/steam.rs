@@ -11,6 +11,13 @@ pub struct SteamStorePrice {
 }
 
 #[derive(Debug, Clone)]
+pub struct SteamStoreDetails {
+    pub title: String,
+    pub capsule_url: Option<String>,
+    pub price: Option<SteamStorePrice>,
+}
+
+#[derive(Debug, Clone)]
 pub struct SteamWishlistItem {
     pub app_id: i64,
     pub title: String,
@@ -59,6 +66,33 @@ impl SteamClient {
         parse_owned_games(&text)
     }
 
+    pub async fn get_store_details(
+        &self,
+        app_id: i64,
+    ) -> Result<Option<SteamStoreDetails>, AppError> {
+        let url = Url::parse_with_params(
+            "https://store.steampowered.com/api/appdetails",
+            &[
+                ("appids", app_id.to_string()),
+                ("cc", "us".to_string()),
+                ("filters", "basic,price_overview".to_string()),
+            ],
+        )
+        .map_err(|error| AppError::Provider(error.to_string()))?;
+
+        let text = self
+            .http
+            .get(url)
+            .send()
+            .await
+            .map_err(|error| AppError::Provider(error.to_string()))?
+            .text()
+            .await
+            .map_err(|error| AppError::Provider(error.to_string()))?;
+
+        parse_store_details(&text, app_id)
+    }
+
     pub async fn get_store_price(&self, app_id: i64) -> Result<Option<SteamStorePrice>, AppError> {
         let url = Url::parse_with_params(
             "https://store.steampowered.com/api/appdetails",
@@ -88,32 +122,22 @@ impl SteamClient {
     }
 
     pub async fn get_wishlist(&self, steam_id: &str) -> Result<Vec<SteamWishlistItem>, AppError> {
-        let mut wishlist = Vec::new();
+        let url = Url::parse_with_params(
+            "https://api.steampowered.com/IWishlistService/GetWishlist/v1/",
+            &[("steamid", steam_id.to_string())],
+        )
+        .map_err(|error| AppError::Provider(error.to_string()))?;
+        let text = self
+            .http
+            .get(url)
+            .send()
+            .await
+            .map_err(|error| AppError::Provider(error.to_string()))?
+            .text()
+            .await
+            .map_err(|error| AppError::Provider(error.to_string()))?;
 
-        for page in 0..50 {
-            let url = format!(
-                "https://store.steampowered.com/wishlist/profiles/{}/wishlistdata/?p={}",
-                steam_id, page
-            );
-            let text = self
-                .http
-                .get(url)
-                .send()
-                .await
-                .map_err(|error| AppError::Provider(error.to_string()))?
-                .text()
-                .await
-                .map_err(|error| AppError::Provider(error.to_string()))?;
-            let page_items = parse_wishlist(&text)?;
-
-            if page_items.is_empty() {
-                break;
-            }
-
-            wishlist.extend(page_items);
-        }
-
-        Ok(wishlist)
+        parse_wishlist(&text)
     }
 
     pub async fn get_player_achievements(
@@ -226,6 +250,27 @@ pub fn parse_owned_games(json: &str) -> Result<Vec<LibraryGameDto>, AppError> {
 pub fn parse_wishlist(json: &str) -> Result<Vec<SteamWishlistItem>, AppError> {
     let value: serde_json::Value =
         serde_json::from_str(json).map_err(|error| AppError::Provider(error.to_string()))?;
+
+    if let Some(items) = value
+        .get("response")
+        .and_then(|response| response.get("items"))
+        .and_then(|items| items.as_array())
+    {
+        let mut wishlist = items
+            .iter()
+            .filter_map(|item| {
+                let app_id = item.get("appid")?.as_i64()?;
+                Some(SteamWishlistItem {
+                    app_id,
+                    title: format!("Steam app {app_id}"),
+                    capsule_url: None,
+                })
+            })
+            .collect::<Vec<_>>();
+        wishlist.sort_by_key(|item| item.app_id);
+        return Ok(wishlist);
+    }
+
     let Some(entries) = value.as_object() else {
         return Ok(vec![]);
     };
@@ -256,6 +301,51 @@ pub fn parse_wishlist(json: &str) -> Result<Vec<SteamWishlistItem>, AppError> {
 
     wishlist.sort_by_key(|item| item.app_id);
     Ok(wishlist)
+}
+
+pub fn parse_store_details(json: &str, app_id: i64) -> Result<Option<SteamStoreDetails>, AppError> {
+    let value: serde_json::Value =
+        serde_json::from_str(json).map_err(|error| AppError::Provider(error.to_string()))?;
+    let app_key = app_id.to_string();
+    let Some(app) = value.get(&app_key) else {
+        return Ok(None);
+    };
+    if !app
+        .get("success")
+        .and_then(|value| value.as_bool())
+        .unwrap_or(false)
+    {
+        return Ok(None);
+    }
+    let Some(data) = app.get("data") else {
+        return Ok(None);
+    };
+    let title = data
+        .get("name")
+        .and_then(|value| value.as_str())
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("Steam app {app_id}"));
+    let capsule_url = data
+        .get("header_image")
+        .or_else(|| data.get("capsule_image"))
+        .and_then(|value| value.as_str())
+        .map(str::to_string);
+    let price = data.get("price_overview").map(|overview| SteamStorePrice {
+        amount_cents: overview
+            .get("final")
+            .and_then(|value| value.as_i64())
+            .unwrap_or(0),
+        discount_percent: overview
+            .get("discount_percent")
+            .and_then(|value| value.as_i64())
+            .unwrap_or(0),
+    });
+
+    Ok(Some(SteamStoreDetails {
+        title,
+        capsule_url,
+        price,
+    }))
 }
 
 pub fn parse_store_price(json: &str, app_id: i64) -> Result<SteamStorePrice, AppError> {

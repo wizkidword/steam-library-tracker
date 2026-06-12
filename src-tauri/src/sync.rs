@@ -190,23 +190,30 @@ impl RefreshProviders for SteamItadProviders {
         let mut deals = Vec::with_capacity(wishlist.len());
 
         for item in wishlist {
-            let steam_price = self
+            let store_details = self
                 .steam
-                .get_store_price(item.app_id)
+                .get_store_details(item.app_id)
                 .await
-                .unwrap_or(None)
-                .map(|price| MoneyDto {
+                .unwrap_or(None);
+            let steam_price = store_details.as_ref().and_then(|details| {
+                details.price.as_ref().map(|price| MoneyDto {
                     amount_cents: price.amount_cents,
                     currency: "USD".into(),
-                });
+                })
+            });
             let itad_price = itad_mappings
                 .get(&item.app_id)
                 .and_then(|game_id| prices_by_game_id.get(game_id));
 
             deals.push(wishlist_deal_from_prices(
                 item.app_id,
-                item.title,
-                item.capsule_url,
+                store_details
+                    .as_ref()
+                    .map(|details| details.title.clone())
+                    .unwrap_or(item.title),
+                store_details
+                    .and_then(|details| details.capsule_url)
+                    .or(item.capsule_url),
                 steam_price,
                 itad_price,
                 &last_refreshed_iso,

@@ -1,7 +1,9 @@
 use steam_library_tracker_lib::itad::{
     parse_lookup_response, parse_prices_response, parse_shop_lookup_response,
 };
-use steam_library_tracker_lib::steam::{parse_owned_games, parse_store_price, parse_wishlist};
+use steam_library_tracker_lib::steam::{
+    parse_owned_games, parse_store_details, parse_store_price, parse_wishlist,
+};
 
 #[test]
 fn parses_owned_games_playtime() {
@@ -38,6 +40,30 @@ fn parses_public_steam_wishlist() {
         wishlist[0].capsule_url.as_deref(),
         Some("https://cdn.example/10.jpg")
     );
+}
+
+#[test]
+fn parses_steam_wishlist_service_response() {
+    let json =
+        r#"{"response":{"items":[{"appid":7000,"priority":0},{"appid":8000,"priority":0}]}}"#;
+    let wishlist = parse_wishlist(json).unwrap();
+
+    assert_eq!(wishlist.len(), 2);
+    assert_eq!(wishlist[0].app_id, 7000);
+    assert_eq!(wishlist[0].title, "Steam app 7000");
+}
+
+#[test]
+fn parses_steam_store_details_for_wishlist_enrichment() {
+    let json = r#"{"7000":{"success":true,"data":{"name":"Tomb Raider: Legend","header_image":"https://cdn.example/header.jpg","price_overview":{"currency":"USD","final":97,"discount_percent":87}}}}"#;
+    let details = parse_store_details(json, 7000).unwrap().unwrap();
+
+    assert_eq!(details.title, "Tomb Raider: Legend");
+    assert_eq!(
+        details.capsule_url.as_deref(),
+        Some("https://cdn.example/header.jpg")
+    );
+    assert_eq!(details.price.unwrap().amount_cents, 97);
 }
 
 #[test]
