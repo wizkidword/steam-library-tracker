@@ -8,6 +8,22 @@ export const seedWishlistDeals: WishlistDeal[] = [
     bestPrice: { amountCents: 999, currency: "USD" },
     bestStore: "Fanatical",
     bestStoreUrl: "https://example.com/deal/strategy",
+    priceOptions: [
+      {
+        store: "Steam",
+        price: { amountCents: 1499, currency: "USD" },
+        url: "https://store.steampowered.com/app/111111/",
+        discountPercent: 33,
+        isSteam: true,
+      },
+      {
+        store: "Fanatical",
+        price: { amountCents: 999, currency: "USD" },
+        url: "https://example.com/deal/strategy",
+        discountPercent: 33,
+        isSteam: false,
+      },
+    ],
     discountPercent: 33,
     historicalLow: { amountCents: 899, currency: "USD" },
     isNewHistoricalLow: false,
@@ -22,6 +38,15 @@ export const seedWishlistDeals: WishlistDeal[] = [
     bestPrice: { amountCents: 2999, currency: "USD" },
     bestStore: "Steam",
     bestStoreUrl: "https://store.steampowered.com/app/222222",
+    priceOptions: [
+      {
+        store: "Steam",
+        price: { amountCents: 2999, currency: "USD" },
+        url: "https://store.steampowered.com/app/222222/",
+        discountPercent: 0,
+        isSteam: true,
+      },
+    ],
     discountPercent: 0,
     historicalLow: { amountCents: 2999, currency: "USD" },
     isNewHistoricalLow: true,

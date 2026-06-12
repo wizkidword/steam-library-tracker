@@ -9,6 +9,7 @@ const baseDeal: WishlistDeal = {
   bestPrice: { amountCents: 1499, currency: "USD" },
   bestStore: "Steam",
   bestStoreUrl: "https://store.steampowered.com/app/10",
+  priceOptions: [],
   discountPercent: 25,
   historicalLow: { amountCents: 1299, currency: "USD" },
   isNewHistoricalLow: false,

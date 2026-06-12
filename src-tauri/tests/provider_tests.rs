@@ -102,4 +102,12 @@ fn parses_itad_prices_response() {
     assert_eq!(prices[0].best_store, "Fanatical");
     assert_eq!(prices[0].discount_percent, 60);
     assert_eq!(prices[0].historical_low.as_ref().unwrap().amount_cents, 499);
+    assert_eq!(prices[0].price_options.len(), 2);
+    assert_eq!(prices[0].price_options[0].store, "Steam");
+    assert!(prices[0].price_options[0].is_steam);
+    assert_eq!(prices[0].price_options[1].store, "Fanatical");
+    assert_eq!(
+        prices[0].price_options[1].url.as_deref(),
+        Some("https://itad.link/fanatical")
+    );
 }

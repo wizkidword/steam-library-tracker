@@ -10,6 +10,16 @@ pub struct MoneyDto {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct PriceOptionDto {
+    pub store: String,
+    pub price: MoneyDto,
+    pub url: Option<String>,
+    pub discount_percent: i64,
+    pub is_steam: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct WishlistDealDto {
     pub app_id: i64,
     pub title: String,
@@ -18,6 +28,8 @@ pub struct WishlistDealDto {
     pub best_price: Option<MoneyDto>,
     pub best_store: Option<String>,
     pub best_store_url: Option<String>,
+    #[serde(default)]
+    pub price_options: Vec<PriceOptionDto>,
     pub discount_percent: i64,
     pub historical_low: Option<MoneyDto>,
     pub is_new_historical_low: bool,
@@ -120,6 +132,28 @@ impl DashboardPayloadDto {
                 }),
                 best_store: Some("Fanatical".into()),
                 best_store_url: Some("https://example.com/deal/strategy".into()),
+                price_options: vec![
+                    PriceOptionDto {
+                        store: "Steam".into(),
+                        price: MoneyDto {
+                            amount_cents: 1499,
+                            currency: "USD".into(),
+                        },
+                        url: Some("https://store.steampowered.com/app/111111/".into()),
+                        discount_percent: 0,
+                        is_steam: true,
+                    },
+                    PriceOptionDto {
+                        store: "Fanatical".into(),
+                        price: MoneyDto {
+                            amount_cents: 999,
+                            currency: "USD".into(),
+                        },
+                        url: Some("https://example.com/deal/strategy".into()),
+                        discount_percent: 75,
+                        is_steam: false,
+                    },
+                ],
                 discount_percent: 75,
                 historical_low: Some(MoneyDto {
                     amount_cents: 899,

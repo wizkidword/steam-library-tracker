@@ -5,8 +5,8 @@ import { GameDetailPanel, type GameDetailMetric } from "../../components/GameDet
 import { ViewModeToggle, type CardViewMode } from "../../components/ViewModeToggle";
 import { formatMoney, formatPercent } from "../../lib/format";
 import { sortDealsByBestPrice } from "../../lib/selectors";
-import { getGameCoverUrl } from "../../lib/steam";
-import type { WishlistDeal } from "../../types/domain";
+import { getGameCoverUrl, getSteamStoreUrl, openWebPage } from "../../lib/steam";
+import type { PriceOption, WishlistDeal } from "../../types/domain";
 
 interface WishlistDealsViewProps {
   deals: WishlistDeal[];
@@ -55,11 +55,12 @@ export function WishlistDealsView({ deals, isRefreshing, onRefresh }: WishlistDe
           </div>
           {selectedDeal && (
             <GameDetailPanel
-              extraAction={getDealAction(selectedDeal)}
               game={selectedDeal}
               metrics={getWishlistDetailMetrics(selectedDeal)}
               onClose={() => setSelectedAppId(null)}
-            />
+            >
+              <PriceOfferList deal={selectedDeal} />
+            </GameDetailPanel>
           )}
         </div>
       )}
@@ -97,15 +98,84 @@ function getBestPriceText(deal: WishlistDeal): string {
   return `${formatMoney(deal.bestPrice)}${store}`;
 }
 
-function getDealAction(deal: WishlistDeal) {
-  if (!deal.bestStoreUrl) {
+function PriceOfferList({ deal }: { deal: WishlistDeal }) {
+  const offers = getPriceOptions(deal);
+  if (offers.length === 0) {
     return null;
   }
 
   return (
-    <a className="secondary-link-button" href={deal.bestStoreUrl} rel="noreferrer" target="_blank">
-      <ExternalLink size={16} />
-      <span>Open best deal</span>
-    </a>
+    <section className="price-offer-list" aria-labelledby="current-prices-heading">
+      <h4 id="current-prices-heading">Current prices</h4>
+      <div className="price-offer-items">
+        {offers.map((offer) => (
+          <a
+            className={offer.isSteam ? "price-offer-item steam" : "price-offer-item"}
+            href={offer.url ?? "#"}
+            key={`${offer.store}-${offer.url ?? offer.price.amountCents}`}
+            onClick={(event) => {
+              if (!offer.url) {
+                event.preventDefault();
+                return;
+              }
+              event.preventDefault();
+              void openWebPage(offer.url, `${offer.store} deal`, `${deal.appId}-${offer.store}-${offer.url}`);
+            }}
+            rel="noreferrer"
+            target="_blank"
+            aria-label={`Open ${offer.store} deal`}
+          >
+            <span className="price-offer-store">
+              <strong>{offer.store}</strong>
+              {offer.isSteam && <span>Default</span>}
+            </span>
+            <span className="price-offer-price">
+              <strong>{formatMoney(offer.price)}</strong>
+              <span>{formatPercent(offer.discountPercent)}</span>
+            </span>
+            <ExternalLink size={15} />
+          </a>
+        ))}
+      </div>
+    </section>
   );
+}
+
+function getPriceOptions(deal: WishlistDeal): PriceOption[] {
+  if (deal.priceOptions.length > 0) {
+    return [...deal.priceOptions].sort(priceOptionSort);
+  }
+
+  const options: PriceOption[] = [];
+  if (deal.steamPrice) {
+    options.push({
+      store: "Steam",
+      price: deal.steamPrice,
+      url: getSteamStoreUrl(deal.appId),
+      discountPercent: 0,
+      isSteam: true,
+    });
+  }
+
+  if (deal.bestPrice && deal.bestStore) {
+    const isSteam = deal.bestStore.toLowerCase() === "steam";
+    if (!isSteam || !options.some((option) => option.isSteam)) {
+      options.push({
+        store: deal.bestStore,
+        price: deal.bestPrice,
+        url: deal.bestStoreUrl,
+        discountPercent: deal.discountPercent,
+        isSteam,
+      });
+    }
+  }
+
+  return options.sort(priceOptionSort);
+}
+
+function priceOptionSort(left: PriceOption, right: PriceOption) {
+  if (left.isSteam !== right.isSteam) {
+    return left.isSteam ? -1 : 1;
+  }
+  return left.price.amountCents - right.price.amountCents || left.store.localeCompare(right.store);
 }

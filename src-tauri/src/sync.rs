@@ -7,8 +7,8 @@ use crate::db::Repository;
 use crate::error::AppError;
 use crate::itad::{ItadClient, ItadPriceOverview};
 use crate::models::{
-    AchievementSummaryDto, DashboardPayloadDto, LibraryGameDto, MoneyDto, StatSnapshotDto,
-    SyncRunDto, WishlistDealDto,
+    AchievementSummaryDto, DashboardPayloadDto, LibraryGameDto, MoneyDto, PriceOptionDto,
+    StatSnapshotDto, SyncRunDto, WishlistDealDto,
 };
 use crate::steam::SteamClient;
 
@@ -247,21 +247,22 @@ fn wishlist_deal_from_prices(
     itad_price: Option<&ItadPriceOverview>,
     last_refreshed_iso: &str,
 ) -> WishlistDealDto {
-    let best_price = itad_price
-        .map(|price| price.best_price.clone())
+    let price_options = price_options_from_sources(app_id, steam_price.as_ref(), itad_price);
+    let best_option = price_options
+        .iter()
+        .min_by_key(|option| option.price.amount_cents);
+    let best_price = best_option
+        .map(|option| option.price.clone())
         .or_else(|| steam_price.clone());
-    let best_store = itad_price
-        .map(|price| price.best_store.clone())
+    let best_store = best_option
+        .map(|option| option.store.clone())
         .or_else(|| steam_price.as_ref().map(|_| "Steam".to_string()));
-    let best_store_url = itad_price
-        .and_then(|price| price.best_store_url.clone())
-        .or_else(|| {
-            steam_price
-                .as_ref()
-                .map(|_| format!("https://store.steampowered.com/app/{app_id}/"))
-        });
-    let discount_percent = itad_price
-        .map(|price| price.discount_percent)
+    let best_store_url = best_option
+        .and_then(|option| option.url.clone())
+        .or_else(|| steam_store_url(app_id));
+    let discount_percent = best_option
+        .map(|option| option.discount_percent)
+        .or_else(|| itad_price.map(|price| price.discount_percent))
         .unwrap_or_default();
 
     WishlistDealDto {
@@ -272,6 +273,7 @@ fn wishlist_deal_from_prices(
         best_price,
         best_store,
         best_store_url,
+        price_options,
         discount_percent,
         historical_low: itad_price.and_then(|price| price.historical_low.clone()),
         is_new_historical_low: itad_price
@@ -281,6 +283,60 @@ fn wishlist_deal_from_prices(
         alert_state: "none".into(),
         last_refreshed_iso: Some(last_refreshed_iso.to_string()),
     }
+}
+
+fn price_options_from_sources(
+    app_id: i64,
+    steam_price: Option<&MoneyDto>,
+    itad_price: Option<&ItadPriceOverview>,
+) -> Vec<PriceOptionDto> {
+    let mut options = Vec::new();
+
+    if let Some(steam_price) = steam_price {
+        options.push(PriceOptionDto {
+            store: "Steam".to_string(),
+            price: steam_price.clone(),
+            url: steam_store_url(app_id),
+            discount_percent: 0,
+            is_steam: true,
+        });
+    }
+
+    if let Some(itad_price) = itad_price {
+        for option in &itad_price.price_options {
+            let mut option = option.clone();
+            if option.is_steam {
+                option.url = steam_store_url(app_id);
+                if options.iter().any(|existing| existing.is_steam) {
+                    continue;
+                }
+            }
+            options.push(option);
+        }
+    }
+
+    let mut steam_options = options
+        .iter()
+        .filter(|option| option.is_steam)
+        .cloned()
+        .collect::<Vec<_>>();
+    let mut other_options = options
+        .into_iter()
+        .filter(|option| !option.is_steam)
+        .collect::<Vec<_>>();
+
+    other_options.sort_by(|left, right| {
+        left.price
+            .amount_cents
+            .cmp(&right.price.amount_cents)
+            .then_with(|| left.store.cmp(&right.store))
+    });
+    steam_options.append(&mut other_options);
+    steam_options
+}
+
+fn steam_store_url(app_id: i64) -> Option<String> {
+    Some(format!("https://store.steampowered.com/app/{app_id}/"))
 }
 
 #[derive(Clone)]

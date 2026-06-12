@@ -7,6 +7,14 @@ export interface Money {
   currency: CurrencyCode;
 }
 
+export interface PriceOption {
+  store: string;
+  price: Money;
+  url: string | null;
+  discountPercent: number;
+  isSteam: boolean;
+}
+
 export interface GameSummary {
   appId: number;
   title: string;
@@ -18,6 +26,7 @@ export interface WishlistDeal extends GameSummary {
   bestPrice: Money | null;
   bestStore: string | null;
   bestStoreUrl: string | null;
+  priceOptions: PriceOption[];
   discountPercent: number;
   historicalLow: Money | null;
   isNewHistoricalLow: boolean;

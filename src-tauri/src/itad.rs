@@ -4,7 +4,7 @@ use serde::Deserialize;
 use url::Url;
 
 use crate::error::AppError;
-use crate::models::MoneyDto;
+use crate::models::{MoneyDto, PriceOptionDto};
 
 #[derive(Debug, Clone)]
 pub struct ItadLookup {
@@ -19,6 +19,7 @@ pub struct ItadPriceOverview {
     pub best_price: MoneyDto,
     pub best_store: String,
     pub best_store_url: Option<String>,
+    pub price_options: Vec<PriceOptionDto>,
     pub discount_percent: i64,
     pub historical_low: Option<MoneyDto>,
     pub is_new_historical_low: bool,
@@ -194,6 +195,7 @@ struct PriceDeal {
 
 #[derive(Deserialize)]
 struct PriceShop {
+    id: Option<i64>,
     name: String,
 }
 
@@ -214,7 +216,13 @@ pub fn parse_prices_response(json: &str) -> Result<Vec<ItadPriceOverview>, AppEr
             let best_deal = game
                 .deals?
                 .into_iter()
-                .min_by_key(|deal| deal.price.amount_int)?;
+                .map(price_option_from_deal)
+                .collect::<Vec<_>>();
+            let price_options = sort_price_options(best_deal);
+            let best_option = price_options
+                .iter()
+                .min_by_key(|option| option.price.amount_cents)?
+                .clone();
             let historical_low = game
                 .history_low
                 .and_then(|history_low| history_low.all)
@@ -224,21 +232,44 @@ pub fn parse_prices_response(json: &str) -> Result<Vec<ItadPriceOverview>, AppEr
                 });
             let is_new_historical_low = historical_low
                 .as_ref()
-                .map(|low| low.amount_cents == best_deal.price.amount_int)
+                .map(|low| low.amount_cents == best_option.price.amount_cents)
                 .unwrap_or(false);
 
             Some(ItadPriceOverview {
                 game_id: game.id,
-                best_price: MoneyDto {
-                    amount_cents: best_deal.price.amount_int,
-                    currency: best_deal.price.currency,
-                },
-                best_store: best_deal.shop.name,
-                best_store_url: best_deal.url,
-                discount_percent: best_deal.cut.unwrap_or(0),
+                best_price: best_option.price,
+                best_store: best_option.store,
+                best_store_url: best_option.url,
+                price_options,
+                discount_percent: best_option.discount_percent,
                 historical_low,
                 is_new_historical_low,
             })
         })
         .collect())
+}
+
+fn price_option_from_deal(deal: PriceDeal) -> PriceOptionDto {
+    let is_steam = deal.shop.id == Some(61) || deal.shop.name.eq_ignore_ascii_case("steam");
+    PriceOptionDto {
+        store: deal.shop.name,
+        price: MoneyDto {
+            amount_cents: deal.price.amount_int,
+            currency: deal.price.currency,
+        },
+        url: deal.url,
+        discount_percent: deal.cut.unwrap_or(0),
+        is_steam,
+    }
+}
+
+fn sort_price_options(mut options: Vec<PriceOptionDto>) -> Vec<PriceOptionDto> {
+    options.sort_by(|left, right| {
+        right
+            .is_steam
+            .cmp(&left.is_steam)
+            .then_with(|| left.price.amount_cents.cmp(&right.price.amount_cents))
+            .then_with(|| left.store.cmp(&right.store))
+    });
+    options
 }

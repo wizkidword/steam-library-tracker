@@ -38,6 +38,7 @@ async fn refresh_persists_wishlist_deals_and_count_message() {
             }),
             best_store: Some("Fanatical".into()),
             best_store_url: Some("https://example.com/deal".into()),
+            price_options: vec![],
             discount_percent: 50,
             historical_low: None,
             is_new_historical_low: false,

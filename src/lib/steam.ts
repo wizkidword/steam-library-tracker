@@ -16,12 +16,14 @@ export function getGameCoverUrl(game: GameSummary): string {
 }
 
 export async function openSteamStorePage(appId: number, title: string): Promise<void> {
-  const url = getSteamStoreUrl(appId);
+  await openWebPage(getSteamStoreUrl(appId), `${title} on Steam`, `steam-${appId}`);
+}
 
+export async function openWebPage(url: string, title = "Store page", labelSeed = url): Promise<void> {
   if ("__TAURI_INTERNALS__" in window) {
     try {
       const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
-      const label = `steam-${appId}`;
+      const label = webviewLabel(labelSeed);
       const existingWindow = await WebviewWindow.getByLabel(label);
 
       if (existingWindow) {
@@ -30,7 +32,7 @@ export async function openSteamStorePage(appId: number, title: string): Promise<
       }
 
       const steamWindow = new WebviewWindow(label, {
-        title: `${title} on Steam`,
+        title,
         url,
         width: 1180,
         height: 760,
@@ -50,4 +52,12 @@ export async function openSteamStorePage(appId: number, title: string): Promise<
   }
 
   window.open(url, "_blank", "noopener,noreferrer");
+}
+
+function webviewLabel(seed: string): string {
+  let hash = 0;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
+  }
+  return `web-${hash.toString(16)}`;
 }

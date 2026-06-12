@@ -11,11 +11,12 @@ export interface GameDetailMetric {
 interface GameDetailPanelProps {
   game: GameSummary;
   metrics: GameDetailMetric[];
+  children?: ReactNode;
   extraAction?: ReactNode;
   onClose: () => void;
 }
 
-export function GameDetailPanel({ extraAction, game, metrics, onClose }: GameDetailPanelProps) {
+export function GameDetailPanel({ children, extraAction, game, metrics, onClose }: GameDetailPanelProps) {
   const steamUrl = getSteamStoreUrl(game.appId);
 
   function handleSteamClick(event: MouseEvent<HTMLAnchorElement>) {
@@ -47,6 +48,7 @@ export function GameDetailPanel({ extraAction, game, metrics, onClose }: GameDet
             </div>
           ))}
         </dl>
+        {children}
         <div className="game-detail-actions">
           <a className="primary-button steam-page-link" href={steamUrl} onClick={handleSteamClick} rel="noreferrer" target="_blank">
             <ExternalLink size={16} />

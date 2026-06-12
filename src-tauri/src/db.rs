@@ -10,8 +10,8 @@ use tauri::{AppHandle, Manager};
 
 use crate::error::AppError;
 use crate::models::{
-    AchievementSummaryDto, AlertEventDto, LibraryGameDto, MoneyDto, PriceSnapshotDto,
-    StatSnapshotDto, SyncRunDto, WishlistDealDto,
+    AchievementSummaryDto, AlertEventDto, LibraryGameDto, MoneyDto, PriceOptionDto,
+    PriceSnapshotDto, StatSnapshotDto, SyncRunDto, WishlistDealDto,
 };
 
 pub async fn init_test_db() -> Result<SqlitePool, AppError> {
@@ -272,6 +272,7 @@ impl Repository {
                 p.currency,
                 p.best_store,
                 p.best_store_url,
+                p.offers_json,
                 p.discount_percent,
                 p.historical_low_cents,
                 p.is_new_historical_low
@@ -314,25 +315,45 @@ impl Repository {
                     .map_err(|error| AppError::Database(error.to_string()))?
                     .unwrap_or(0)
                     == 1;
+                let steam_price = money_from_cents(steam_amount_cents, &currency);
+                let best_price = money_from_cents(best_amount_cents, &currency);
+                let best_store = row
+                    .try_get::<Option<String>, _>("best_store")
+                    .map_err(|error| AppError::Database(error.to_string()))?;
+                let best_store_url = row
+                    .try_get::<Option<String>, _>("best_store_url")
+                    .map_err(|error| AppError::Database(error.to_string()))?;
+                let app_id = row
+                    .try_get("app_id")
+                    .map_err(|error| AppError::Database(error.to_string()))?;
+                let offers_json = row
+                    .try_get::<Option<String>, _>("offers_json")
+                    .map_err(|error| AppError::Database(error.to_string()))?;
+                let price_options =
+                    price_options_from_json(offers_json.as_deref()).unwrap_or_else(|| {
+                        synthesize_price_options(
+                            app_id,
+                            steam_price.clone(),
+                            best_price.clone(),
+                            best_store.clone(),
+                            best_store_url.clone(),
+                            discount_percent,
+                        )
+                    });
 
                 Ok(WishlistDealDto {
-                    app_id: row
-                        .try_get("app_id")
-                        .map_err(|error| AppError::Database(error.to_string()))?,
+                    app_id,
                     title: row
                         .try_get("title")
                         .map_err(|error| AppError::Database(error.to_string()))?,
                     capsule_url: row
                         .try_get("capsule_url")
                         .map_err(|error| AppError::Database(error.to_string()))?,
-                    steam_price: money_from_cents(steam_amount_cents, &currency),
-                    best_price: money_from_cents(best_amount_cents, &currency),
-                    best_store: row
-                        .try_get("best_store")
-                        .map_err(|error| AppError::Database(error.to_string()))?,
-                    best_store_url: row
-                        .try_get("best_store_url")
-                        .map_err(|error| AppError::Database(error.to_string()))?,
+                    steam_price,
+                    best_price,
+                    best_store,
+                    best_store_url,
+                    price_options,
                     discount_percent,
                     historical_low: money_from_cents(historical_low_cents, &currency),
                     is_new_historical_low,
@@ -359,6 +380,14 @@ impl Repository {
                 .or(deal.historical_low.as_ref())
                 .map(|money| money.currency.clone())
                 .unwrap_or_else(|| "USD".to_string());
+            let offers_json = if deal.price_options.is_empty() {
+                None
+            } else {
+                Some(
+                    serde_json::to_string(&deal.price_options)
+                        .map_err(|error| AppError::Database(error.to_string()))?,
+                )
+            };
 
             sqlx::query(
                 "INSERT INTO price_snapshots (
@@ -369,11 +398,12 @@ impl Repository {
                     currency,
                     best_store,
                     best_store_url,
+                    offers_json,
                     discount_percent,
                     historical_low_cents,
                     is_new_historical_low
                  )
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             )
             .bind(deal.app_id)
             .bind(captured_at_iso)
@@ -382,6 +412,7 @@ impl Repository {
             .bind(currency)
             .bind(&deal.best_store)
             .bind(&deal.best_store_url)
+            .bind(offers_json)
             .bind(deal.discount_percent)
             .bind(deal.historical_low.as_ref().map(|money| money.amount_cents))
             .bind(if deal.is_new_historical_low { 1 } else { 0 })
@@ -554,4 +585,48 @@ fn money_from_cents(amount_cents: Option<i64>, currency: &str) -> Option<MoneyDt
         amount_cents,
         currency: currency.to_string(),
     })
+}
+
+fn price_options_from_json(json: Option<&str>) -> Option<Vec<PriceOptionDto>> {
+    let json = json?;
+    serde_json::from_str::<Vec<PriceOptionDto>>(json)
+        .ok()
+        .filter(|options| !options.is_empty())
+}
+
+fn synthesize_price_options(
+    app_id: i64,
+    steam_price: Option<MoneyDto>,
+    best_price: Option<MoneyDto>,
+    best_store: Option<String>,
+    best_store_url: Option<String>,
+    discount_percent: i64,
+) -> Vec<PriceOptionDto> {
+    let mut options = Vec::new();
+
+    if let Some(steam_price) = steam_price {
+        options.push(PriceOptionDto {
+            store: "Steam".to_string(),
+            price: steam_price,
+            url: Some(format!("https://store.steampowered.com/app/{app_id}/")),
+            discount_percent: 0,
+            is_steam: true,
+        });
+    }
+
+    if let (Some(best_price), Some(best_store)) = (best_price, best_store) {
+        let is_steam = best_store.eq_ignore_ascii_case("steam");
+        let duplicates_steam = is_steam && options.iter().any(|option| option.is_steam);
+        if !duplicates_steam {
+            options.push(PriceOptionDto {
+                store: best_store,
+                price: best_price,
+                url: best_store_url,
+                discount_percent,
+                is_steam,
+            });
+        }
+    }
+
+    options
 }

@@ -1,5 +1,7 @@
 use steam_library_tracker_lib::db::{init_test_db, Repository};
-use steam_library_tracker_lib::models::{LibraryGameDto, MoneyDto, SyncRunDto, WishlistDealDto};
+use steam_library_tracker_lib::models::{
+    LibraryGameDto, MoneyDto, PriceOptionDto, SyncRunDto, WishlistDealDto,
+};
 
 #[tokio::test]
 async fn writes_and_reads_library_games() {
@@ -69,6 +71,7 @@ async fn wishlist_refresh_deactivates_stale_games() {
         best_price: None,
         best_store: None,
         best_store_url: None,
+        price_options: vec![],
         discount_percent: 0,
         historical_low: None,
         is_new_historical_low: false,
@@ -81,6 +84,69 @@ async fn wishlist_refresh_deactivates_stale_games() {
     repo.upsert_wishlist_deals(&[]).await.unwrap();
 
     assert!(repo.list_wishlist_deals().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn persists_current_price_options_with_latest_wishlist_deal() {
+    let pool = init_test_db().await.unwrap();
+    let repo = Repository::new(pool);
+    let deal = WishlistDealDto {
+        app_id: 30,
+        title: "Multi Store Game".into(),
+        capsule_url: None,
+        steam_price: Some(MoneyDto {
+            amount_cents: 1999,
+            currency: "USD".into(),
+        }),
+        best_price: Some(MoneyDto {
+            amount_cents: 999,
+            currency: "USD".into(),
+        }),
+        best_store: Some("Fanatical".into()),
+        best_store_url: Some("https://example.com/fanatical".into()),
+        price_options: vec![
+            PriceOptionDto {
+                store: "Steam".into(),
+                price: MoneyDto {
+                    amount_cents: 1999,
+                    currency: "USD".into(),
+                },
+                url: Some("https://store.steampowered.com/app/30/".into()),
+                discount_percent: 0,
+                is_steam: true,
+            },
+            PriceOptionDto {
+                store: "Fanatical".into(),
+                price: MoneyDto {
+                    amount_cents: 999,
+                    currency: "USD".into(),
+                },
+                url: Some("https://example.com/fanatical".into()),
+                discount_percent: 50,
+                is_steam: false,
+            },
+        ],
+        discount_percent: 50,
+        historical_low: None,
+        is_new_historical_low: false,
+        target_price: None,
+        alert_state: "none".into(),
+        last_refreshed_iso: Some("2026-06-12T13:21:00.000Z".into()),
+    };
+
+    repo.upsert_wishlist_deals(std::slice::from_ref(&deal))
+        .await
+        .unwrap();
+    repo.insert_price_snapshots(&[deal], "2026-06-12T13:21:00.000Z")
+        .await
+        .unwrap();
+
+    let deals = repo.list_wishlist_deals().await.unwrap();
+
+    assert_eq!(deals[0].price_options.len(), 2);
+    assert_eq!(deals[0].price_options[0].store, "Steam");
+    assert!(deals[0].price_options[0].is_steam);
+    assert_eq!(deals[0].price_options[1].store, "Fanatical");
 }
 
 #[tokio::test]

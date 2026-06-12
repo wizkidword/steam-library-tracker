@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { refreshNow } from "./lib/api";
@@ -15,6 +15,22 @@ vi.mock("./lib/api", () => {
         bestPrice: { amountCents: 999, currency: "USD" },
         bestStore: "Fanatical",
         bestStoreUrl: "https://example.com/deal/strategy",
+        priceOptions: [
+          {
+            store: "Steam",
+            price: { amountCents: 1499, currency: "USD" },
+            url: "https://store.steampowered.com/app/111111/",
+            discountPercent: 50,
+            isSteam: true,
+          },
+          {
+            store: "Fanatical",
+            price: { amountCents: 999, currency: "USD" },
+            url: "https://example.com/deal/strategy",
+            discountPercent: 75,
+            isSteam: false,
+          },
+        ],
         discountPercent: 75,
         historicalLow: { amountCents: 899, currency: "USD" },
         isNewHistoricalLow: false,
@@ -30,6 +46,15 @@ vi.mock("./lib/api", () => {
         bestPrice: { amountCents: 2999, currency: "USD" },
         bestStore: "Steam",
         bestStoreUrl: "https://store.steampowered.com/app/222222",
+        priceOptions: [
+          {
+            store: "Steam",
+            price: { amountCents: 2999, currency: "USD" },
+            url: "https://store.steampowered.com/app/222222/",
+            discountPercent: 40,
+            isSteam: true,
+          },
+        ],
         discountPercent: 40,
         historicalLow: { amountCents: 2999, currency: "USD" },
         isNewHistoricalLow: true,
@@ -103,6 +128,22 @@ describe("App", () => {
       "href",
       "https://store.steampowered.com/app/111111/"
     );
+  });
+
+  it("shows current store prices with Steam first and opens store deals through app code", async () => {
+    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+    render(<App />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Example Strategy Game" }));
+
+    const currentPrices = screen.getByRole("region", { name: "Current prices" });
+    expect(within(currentPrices).getByText("Steam")).toBeInTheDocument();
+    expect(within(currentPrices).getByText("Fanatical")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("link", { name: "Open Fanatical deal" }));
+
+    expect(openSpy).toHaveBeenCalledWith("https://example.com/deal/strategy", "_blank", "noopener,noreferrer");
+    openSpy.mockRestore();
   });
 
   it("switches the library between card list and card grid views", async () => {
