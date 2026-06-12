@@ -1,9 +1,13 @@
 import { DataTable } from "../../components/DataTable";
-import { seedLibraryGames } from "../../data/seed";
 import { getUnplayedGames } from "../../lib/selectors";
+import type { LibraryGame } from "../../types/domain";
 
-export function UnplayedView() {
-  const games = getUnplayedGames(seedLibraryGames);
+interface UnplayedViewProps {
+  games: LibraryGame[];
+}
+
+export function UnplayedView({ games }: UnplayedViewProps) {
+  const unplayedGames = getUnplayedGames(games);
   return (
     <div className="view-stack">
       <header className="view-header">
@@ -13,7 +17,7 @@ export function UnplayedView() {
         </div>
       </header>
       <DataTable
-        rows={games}
+        rows={unplayedGames}
         rowKey={(game) => game.appId}
         columns={[
           { key: "game", header: "Game", render: (game) => <strong>{game.title}</strong> },

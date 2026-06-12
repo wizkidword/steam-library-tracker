@@ -1,14 +1,88 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import App from "./App";
 
+vi.mock("./lib/api", () => {
+  const dashboard = {
+    wishlistDeals: [
+      {
+        appId: 111111,
+        title: "Example Strategy Game",
+        steamPrice: { amountCents: 1499, currency: "USD" },
+        bestPrice: { amountCents: 999, currency: "USD" },
+        bestStore: "Fanatical",
+        bestStoreUrl: "https://example.com/deal/strategy",
+        discountPercent: 75,
+        historicalLow: { amountCents: 899, currency: "USD" },
+        isNewHistoricalLow: false,
+        targetPrice: { amountCents: 1000, currency: "USD" },
+        alertState: "matched",
+        lastRefreshedIso: "2026-06-11T20:21:00.000Z",
+      },
+      {
+        appId: 222222,
+        title: "Example RPG",
+        steamPrice: { amountCents: 2999, currency: "USD" },
+        bestPrice: { amountCents: 2999, currency: "USD" },
+        bestStore: "Steam",
+        bestStoreUrl: "https://store.steampowered.com/app/222222",
+        discountPercent: 40,
+        historicalLow: { amountCents: 2999, currency: "USD" },
+        isNewHistoricalLow: true,
+        targetPrice: null,
+        alertState: "watching",
+        lastRefreshedIso: "2026-06-11T20:21:00.000Z",
+      },
+    ],
+    libraryGames: [
+      {
+        appId: 111111,
+        title: "Example Strategy Game",
+        playtimeForeverMinutes: 0,
+        achievementUnlocked: 0,
+        achievementTotal: 80,
+        lastSyncedIso: "2026-06-11T20:21:00.000Z",
+      },
+      {
+        appId: 333333,
+        title: "Example Builder",
+        playtimeForeverMinutes: 1320,
+        achievementUnlocked: 12,
+        achievementTotal: 48,
+        lastSyncedIso: "2026-06-11T20:21:00.000Z",
+      },
+    ],
+    syncRuns: [
+      {
+        id: 1,
+        startedAtIso: "2026-06-11T20:21:00.000Z",
+        finishedAtIso: "2026-06-11T20:21:18.000Z",
+        status: "success",
+        message: "Seed refresh complete",
+      },
+    ],
+  };
+
+  return {
+    loadDashboard: vi.fn().mockResolvedValue(dashboard),
+    refreshNow: vi.fn().mockResolvedValue(dashboard),
+    loadSetupStatus: vi.fn().mockResolvedValue({
+      steamId: "",
+      defaultDiscountThreshold: 50,
+      hasSteamApiKey: false,
+      hasItadApiKey: false,
+    }),
+    saveSetup: vi.fn().mockResolvedValue(undefined),
+  };
+});
+
 describe("App", () => {
-  it("opens on Wishlist Deals", () => {
+  it("opens on Wishlist Deals", async () => {
     render(<App />);
     expect(screen.getByRole("button", { name: "Wishlist Deals" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("heading", { name: "Wishlist Deals" })).toBeInTheDocument();
-    expect(screen.getByText("Example Strategy Game")).toBeInTheDocument();
+    expect(await screen.findByText("Example Strategy Game")).toBeInTheDocument();
   });
 
   it("shows strict unplayed games", async () => {
@@ -16,7 +90,7 @@ describe("App", () => {
     await userEvent.click(screen.getByRole("button", { name: "Unplayed" }));
     expect(screen.getByRole("button", { name: "Unplayed" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("heading", { name: "Unplayed" })).toBeInTheDocument();
-    expect(screen.getByText("Example Strategy Game")).toBeInTheDocument();
+    expect(await screen.findByText("Example Strategy Game")).toBeInTheDocument();
     expect(screen.queryByText("Example Builder")).not.toBeInTheDocument();
   });
 
@@ -27,7 +101,7 @@ describe("App", () => {
     expect(screen.getByText("Total games")).toBeInTheDocument();
     expect(screen.getByText("Played games")).toBeInTheDocument();
     expect(screen.getByText("Unplayed games")).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "2" })).toBeInTheDocument();
+    expect(await screen.findByRole("cell", { name: "2" })).toBeInTheDocument();
     expect(screen.getAllByRole("cell", { name: "1" })).toHaveLength(2);
   });
 
@@ -36,9 +110,9 @@ describe("App", () => {
     expect(screen.getAllByRole("columnheader")[0]).toHaveAttribute("scope", "col");
   });
 
-  it("shows setup controls while keeping refresh disabled", async () => {
+  it("shows setup controls and enables refresh", async () => {
     render(<App />);
-    expect(screen.getByRole("button", { name: "Refresh prices" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Refresh prices" })).toBeEnabled();
     await userEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(screen.getByLabelText("SteamID64 or profile URL")).toBeInTheDocument();
     expect(screen.getByLabelText("Steam Web API key")).toBeInTheDocument();

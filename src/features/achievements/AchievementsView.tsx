@@ -1,7 +1,11 @@
 import { DataTable } from "../../components/DataTable";
-import { seedLibraryGames } from "../../data/seed";
+import type { LibraryGame } from "../../types/domain";
 
-export function AchievementsView() {
+interface AchievementsViewProps {
+  games: LibraryGame[];
+}
+
+export function AchievementsView({ games }: AchievementsViewProps) {
   return (
     <div className="view-stack">
       <header className="view-header">
@@ -11,7 +15,7 @@ export function AchievementsView() {
         </div>
       </header>
       <DataTable
-        rows={seedLibraryGames}
+        rows={games}
         rowKey={(game) => game.appId}
         columns={[
           { key: "game", header: "Game", render: (game) => <strong>{game.title}</strong> },

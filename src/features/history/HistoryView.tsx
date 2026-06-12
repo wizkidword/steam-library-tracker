@@ -1,7 +1,11 @@
 import { DataTable } from "../../components/DataTable";
-import { seedSyncRuns } from "../../data/seed";
+import type { SyncRun } from "../../types/domain";
 
-export function HistoryView() {
+interface HistoryViewProps {
+  syncRuns: SyncRun[];
+}
+
+export function HistoryView({ syncRuns }: HistoryViewProps) {
   return (
     <div className="view-stack">
       <header className="view-header">
@@ -11,7 +15,7 @@ export function HistoryView() {
         </div>
       </header>
       <DataTable
-        rows={seedSyncRuns}
+        rows={syncRuns}
         rowKey={(run) => run.id}
         columns={[
           { key: "started", header: "Started", render: (run) => run.startedAtIso },

@@ -77,6 +77,22 @@ select {
   gap: 16px;
 }
 
+.status-banner {
+  margin-bottom: 12px;
+  border: 1px solid #bfdbfe;
+  border-radius: 7px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  padding: 10px 12px;
+  font-weight: 700;
+}
+
+.status-banner.error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
 .view-header {
   display: flex;
   justify-content: space-between;

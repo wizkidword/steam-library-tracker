@@ -1,9 +1,13 @@
 import { DataTable } from "../../components/DataTable";
-import { seedLibraryGames } from "../../data/seed";
 import { getLibrarySummary } from "../../lib/selectors";
+import type { LibraryGame } from "../../types/domain";
 
-export function StatsView() {
-  const summary = getLibrarySummary(seedLibraryGames);
+interface StatsViewProps {
+  games: LibraryGame[];
+}
+
+export function StatsView({ games }: StatsViewProps) {
+  const summary = getLibrarySummary(games);
   const rows = [
     { metric: "Total games", value: summary.totalGames },
     { metric: "Played games", value: summary.playedGames },
@@ -15,7 +19,7 @@ export function StatsView() {
       <header className="view-header">
         <div>
           <h1>Stats</h1>
-          <p>Seeded library snapshot totals before live Steam stats are wired.</p>
+          <p>Library snapshot totals before live Steam stats are wired.</p>
         </div>
       </header>
       <DataTable

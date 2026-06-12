@@ -1,8 +1,12 @@
 import { DataTable } from "../../components/DataTable";
-import { seedLibraryGames } from "../../data/seed";
 import { formatPlaytime } from "../../lib/format";
+import type { LibraryGame } from "../../types/domain";
 
-export function LibraryView() {
+interface LibraryViewProps {
+  games: LibraryGame[];
+}
+
+export function LibraryView({ games }: LibraryViewProps) {
   return (
     <div className="view-stack">
       <header className="view-header">
@@ -12,7 +16,7 @@ export function LibraryView() {
         </div>
       </header>
       <DataTable
-        rows={seedLibraryGames}
+        rows={games}
         rowKey={(game) => game.appId}
         columns={[
           { key: "game", header: "Game", render: (game) => <strong>{game.title}</strong> },

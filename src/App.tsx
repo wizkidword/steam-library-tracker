@@ -7,19 +7,27 @@ import { SettingsView } from "./features/settings/SettingsView";
 import { StatsView } from "./features/stats/StatsView";
 import { UnplayedView } from "./features/unplayed/UnplayedView";
 import { WishlistDealsView } from "./features/wishlist/WishlistDealsView";
+import { useDashboard } from "./lib/useDashboard";
 import "./styles.css";
 
 export default function App() {
   const [activeSection, setActiveSection] = useState<AppSection>("wishlist");
+  const { dashboard, error, refresh, status } = useDashboard();
+  const wishlistDeals = dashboard?.wishlistDeals ?? [];
+  const libraryGames = dashboard?.libraryGames ?? [];
+  const syncRuns = dashboard?.syncRuns ?? [];
+  const isRefreshing = status === "refreshing";
 
   return (
     <AppShell activeSection={activeSection} onSectionChange={setActiveSection}>
-      {activeSection === "wishlist" && <WishlistDealsView />}
-      {activeSection === "library" && <LibraryView />}
-      {activeSection === "unplayed" && <UnplayedView />}
-      {activeSection === "achievements" && <AchievementsView />}
-      {activeSection === "stats" && <StatsView />}
-      {activeSection === "history" && <HistoryView />}
+      {status === "loading" && <div className="status-banner">Loading local tracker data</div>}
+      {status === "error" && <div className="status-banner error">{error}</div>}
+      {activeSection === "wishlist" && <WishlistDealsView deals={wishlistDeals} isRefreshing={isRefreshing} onRefresh={refresh} />}
+      {activeSection === "library" && <LibraryView games={libraryGames} />}
+      {activeSection === "unplayed" && <UnplayedView games={libraryGames} />}
+      {activeSection === "achievements" && <AchievementsView games={libraryGames} />}
+      {activeSection === "stats" && <StatsView games={libraryGames} />}
+      {activeSection === "history" && <HistoryView syncRuns={syncRuns} />}
       {activeSection === "settings" && <SettingsView />}
     </AppShell>
   );

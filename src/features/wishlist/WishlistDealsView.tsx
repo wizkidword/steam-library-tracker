@@ -1,10 +1,16 @@
 import { DataTable } from "../../components/DataTable";
-import { seedWishlistDeals } from "../../data/seed";
 import { formatMoney, formatPercent } from "../../lib/format";
 import { sortDealsByBestPrice } from "../../lib/selectors";
+import type { WishlistDeal } from "../../types/domain";
 
-export function WishlistDealsView() {
-  const deals = sortDealsByBestPrice(seedWishlistDeals);
+interface WishlistDealsViewProps {
+  deals: WishlistDeal[];
+  isRefreshing: boolean;
+  onRefresh: () => void;
+}
+
+export function WishlistDealsView({ deals, isRefreshing, onRefresh }: WishlistDealsViewProps) {
+  const sortedDeals = sortDealsByBestPrice(deals);
   return (
     <div className="view-stack">
       <header className="view-header">
@@ -12,12 +18,12 @@ export function WishlistDealsView() {
           <h1>Wishlist Deals</h1>
           <p>US/USD, authorized stores only, sorted low to high.</p>
         </div>
-        <button className="primary-button" disabled type="button">
-          Refresh prices
+        <button className="primary-button" disabled={isRefreshing} onClick={onRefresh} type="button">
+          {isRefreshing ? "Refreshing..." : "Refresh prices"}
         </button>
       </header>
       <DataTable
-        rows={deals}
+        rows={sortedDeals}
         rowKey={(deal) => deal.appId}
         columns={[
           { key: "game", header: "Game", render: (deal) => <strong>{deal.title}</strong> },
