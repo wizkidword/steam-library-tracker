@@ -4,6 +4,7 @@ use crate::error::CommandError;
 use crate::models::DashboardPayloadDto;
 use crate::sync::{FakeProviders, RefreshOrchestrator};
 use tauri::AppHandle;
+use tauri_plugin_notification::NotificationExt;
 
 #[tauri::command]
 pub async fn load_dashboard(app: AppHandle) -> Result<DashboardPayloadDto, CommandError> {
@@ -74,4 +75,16 @@ pub async fn load_setup_status(app: AppHandle) -> Result<SetupStatusDto, Command
         .await
         .map_err(CommandError::from)?;
     service.load_setup().await.map_err(CommandError::from)
+}
+
+#[tauri::command]
+pub async fn send_test_notification(app: AppHandle) -> Result<(), CommandError> {
+    app.notification()
+        .builder()
+        .title("Steam Library Tracker")
+        .body("Steam Library Tracker notifications are working.")
+        .show()
+        .map_err(|error| CommandError {
+            message: error.to_string(),
+        })
 }

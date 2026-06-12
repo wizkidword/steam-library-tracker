@@ -1,4 +1,5 @@
 mod commands;
+pub mod alerts;
 pub mod config;
 pub mod db;
 pub mod error;
@@ -10,11 +11,13 @@ pub mod sync;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
             commands::load_dashboard,
             commands::load_setup_status,
             commands::refresh_now,
-            commands::save_setup
+            commands::save_setup,
+            commands::send_test_notification
         ])
         .setup(|app| {
             if cfg!(debug_assertions) {

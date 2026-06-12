@@ -36,3 +36,7 @@ export function loadSetupStatus(): Promise<SetupStatus> {
 export function saveSetup(input: SaveSetupInput): Promise<void> {
   return invoke<void>("save_setup", { ...input });
 }
+
+export function sendTestNotification(): Promise<void> {
+  return invoke<void>("send_test_notification");
+}

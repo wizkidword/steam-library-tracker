@@ -74,6 +74,7 @@ vi.mock("./lib/api", () => {
       hasItadApiKey: false,
     }),
     saveSetup: vi.fn().mockResolvedValue(undefined),
+    sendTestNotification: vi.fn().mockResolvedValue(undefined),
   };
 });
 

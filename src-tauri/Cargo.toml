@@ -31,3 +31,4 @@ keyring = { version = "3.6.3", features = ["windows-native"] }
 async-trait = "0.1.89"
 url = "2.5.8"
 reqwest = { version = "=0.13.3", default-features = false, features = ["json", "rustls"] }
+tauri-plugin-notification = "2"
