@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { refreshNow } from "./lib/api";
+import { refreshNow, searchSteamDeals } from "./lib/api";
 import App from "./App";
 
 vi.mock("./lib/api", () => {
@@ -103,6 +103,39 @@ vi.mock("./lib/api", () => {
       hasItadApiKey: false,
     }),
     saveSetup: vi.fn().mockResolvedValue(undefined),
+    searchSteamDeals: vi.fn().mockResolvedValue([
+      {
+        appId: 1145360,
+        title: "Hades",
+        capsuleUrl: "https://cdn.example.test/hades.jpg",
+        steamPrice: { amountCents: 999, currency: "USD" },
+        bestPrice: { amountCents: 799, currency: "USD" },
+        bestStore: "Fanatical",
+        bestStoreUrl: "https://example.com/deal/hades",
+        priceOptions: [
+          {
+            store: "Steam",
+            price: { amountCents: 999, currency: "USD" },
+            url: "https://store.steampowered.com/app/1145360/",
+            discountPercent: 60,
+            isSteam: true,
+          },
+          {
+            store: "Fanatical",
+            price: { amountCents: 799, currency: "USD" },
+            url: "https://example.com/deal/hades",
+            discountPercent: 68,
+            isSteam: false,
+          },
+        ],
+        discountPercent: 68,
+        historicalLow: { amountCents: 499, currency: "USD" },
+        isNewHistoricalLow: false,
+        targetPrice: null,
+        alertState: "none",
+        lastRefreshedIso: "2026-06-19T23:21:00.000Z",
+      },
+    ]),
     sendTestNotification: vi.fn().mockResolvedValue(undefined),
   };
 });
@@ -144,6 +177,24 @@ describe("App", () => {
 
     expect(openSpy).toHaveBeenCalledWith("https://example.com/deal/strategy", "_blank", "noopener,noreferrer");
     openSpy.mockRestore();
+  });
+
+  it("searches Steam games outside the wishlist and shows current prices", async () => {
+    render(<App />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Game Search" }));
+    await userEvent.type(screen.getByLabelText("Steam game search"), "hades");
+    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(searchSteamDeals).toHaveBeenCalledWith("hades");
+    expect(await screen.findByText("Hades")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Hades" }));
+
+    const currentPrices = screen.getByRole("region", { name: "Current prices" });
+    expect(within(currentPrices).getByText("Steam")).toBeInTheDocument();
+    expect(within(currentPrices).getByText("Fanatical")).toBeInTheDocument();
+    expect(within(currentPrices).getByText("$7.99")).toBeInTheDocument();
   });
 
   it("keeps selected game details docked while browsing long lists", async () => {

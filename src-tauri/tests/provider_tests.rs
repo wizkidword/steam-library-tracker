@@ -2,7 +2,7 @@ use steam_library_tracker_lib::itad::{
     parse_lookup_response, parse_prices_response, parse_shop_lookup_response,
 };
 use steam_library_tracker_lib::steam::{
-    parse_owned_games, parse_store_details, parse_store_price, parse_wishlist,
+    parse_owned_games, parse_store_details, parse_store_price, parse_store_search, parse_wishlist,
 };
 
 #[test]
@@ -64,6 +64,36 @@ fn parses_steam_store_details_for_wishlist_enrichment() {
         Some("https://cdn.example/header.jpg")
     );
     assert_eq!(details.price.unwrap().amount_cents, 97);
+}
+
+#[test]
+fn parses_steam_store_search_results() {
+    let json = r#"{
+        "total": 2,
+        "items": [{
+            "type": "app",
+            "name": "Hades",
+            "id": 1145360,
+            "price": {"currency": "USD", "initial": 2499, "final": 999},
+            "tiny_image": "https://cdn.example/hades.jpg"
+        },{
+            "type": "bundle",
+            "name": "Hades Bundle",
+            "id": 999
+        }]
+    }"#;
+
+    let results = parse_store_search(json).unwrap();
+
+    assert_eq!(results.len(), 1);
+    assert_eq!(results[0].app_id, 1145360);
+    assert_eq!(results[0].title, "Hades");
+    assert_eq!(
+        results[0].capsule_url.as_deref(),
+        Some("https://cdn.example/hades.jpg")
+    );
+    assert_eq!(results[0].price.as_ref().unwrap().amount_cents, 999);
+    assert_eq!(results[0].price.as_ref().unwrap().discount_percent, 60);
 }
 
 #[test]

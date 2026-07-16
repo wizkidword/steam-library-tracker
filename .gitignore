@@ -6,5 +6,6 @@ dist/
 coverage/
 target/
 src-tauri/target/
+src-tauri/target-codex/
 src-tauri/gen/schemas/
 *.log

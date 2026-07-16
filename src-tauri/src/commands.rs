@@ -1,7 +1,7 @@
 use crate::config::{SettingsService, SetupStatusDto};
 use crate::db::Repository;
 use crate::error::CommandError;
-use crate::models::DashboardPayloadDto;
+use crate::models::{DashboardPayloadDto, WishlistDealDto};
 use crate::sync::{RefreshOrchestrator, SteamItadProviders};
 use tauri::AppHandle;
 use tauri_plugin_notification::NotificationExt;
@@ -56,6 +56,25 @@ pub async fn refresh_now(app: AppHandle) -> Result<DashboardPayloadDto, CommandE
         .await
         .map_err(CommandError::from)?;
     orchestrator.dashboard().await.map_err(CommandError::from)
+}
+
+#[tauri::command]
+pub async fn search_steam_deals(
+    app: AppHandle,
+    query: String,
+) -> Result<Vec<WishlistDealDto>, CommandError> {
+    let settings = SettingsService::for_app(&app)
+        .await
+        .map_err(CommandError::from)?;
+    let itad_api_key = settings
+        .load_itad_api_key()
+        .await
+        .map_err(CommandError::from)?;
+    let providers = SteamItadProviders::for_search(itad_api_key);
+    providers
+        .search_steam_deals(&query)
+        .await
+        .map_err(CommandError::from)
 }
 
 #[tauri::command]

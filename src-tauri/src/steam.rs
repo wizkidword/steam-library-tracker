@@ -18,6 +18,14 @@ pub struct SteamStoreDetails {
 }
 
 #[derive(Debug, Clone)]
+pub struct SteamSearchItem {
+    pub app_id: i64,
+    pub title: String,
+    pub capsule_url: Option<String>,
+    pub price: Option<SteamStorePrice>,
+}
+
+#[derive(Debug, Clone)]
 pub struct SteamWishlistItem {
     pub app_id: i64,
     pub title: String,
@@ -119,6 +127,30 @@ impl SteamClient {
             Err(AppError::Provider(message)) if message.contains("missing") => Ok(None),
             Err(error) => Err(error),
         }
+    }
+
+    pub async fn search_store(&self, query: &str) -> Result<Vec<SteamSearchItem>, AppError> {
+        let url = Url::parse_with_params(
+            "https://store.steampowered.com/api/storesearch/",
+            &[
+                ("term", query.trim().to_string()),
+                ("cc", "us".to_string()),
+                ("l", "en".to_string()),
+            ],
+        )
+        .map_err(|error| AppError::Provider(error.to_string()))?;
+
+        let text = self
+            .http
+            .get(url)
+            .send()
+            .await
+            .map_err(|error| AppError::Provider(error.to_string()))?
+            .text()
+            .await
+            .map_err(|error| AppError::Provider(error.to_string()))?;
+
+        parse_store_search(&text)
     }
 
     pub async fn get_wishlist(&self, steam_id: &str) -> Result<Vec<SteamWishlistItem>, AppError> {
@@ -348,6 +380,49 @@ pub fn parse_store_details(json: &str, app_id: i64) -> Result<Option<SteamStoreD
     }))
 }
 
+#[derive(Deserialize)]
+struct StoreSearchResponse {
+    items: Option<Vec<StoreSearchItem>>,
+}
+
+#[derive(Deserialize)]
+struct StoreSearchItem {
+    #[serde(rename = "type")]
+    kind: String,
+    id: i64,
+    name: String,
+    price: Option<StoreSearchPrice>,
+    tiny_image: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct StoreSearchPrice {
+    initial: i64,
+    #[serde(rename = "final")]
+    final_: i64,
+}
+
+pub fn parse_store_search(json: &str) -> Result<Vec<SteamSearchItem>, AppError> {
+    let response: StoreSearchResponse =
+        serde_json::from_str(json).map_err(|error| AppError::Provider(error.to_string()))?;
+
+    Ok(response
+        .items
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|item| item.kind == "app")
+        .map(|item| SteamSearchItem {
+            app_id: item.id,
+            title: item.name,
+            capsule_url: item.tiny_image,
+            price: item.price.map(|price| SteamStorePrice {
+                amount_cents: price.final_,
+                discount_percent: discount_percent(price.initial, price.final_),
+            }),
+        })
+        .collect())
+}
+
 pub fn parse_store_price(json: &str, app_id: i64) -> Result<SteamStorePrice, AppError> {
     let value: serde_json::Value =
         serde_json::from_str(json).map_err(|error| AppError::Provider(error.to_string()))?;
@@ -368,6 +443,14 @@ pub fn parse_store_price(json: &str, app_id: i64) -> Result<SteamStorePrice, App
             .and_then(|value| value.as_i64())
             .unwrap_or(0),
     })
+}
+
+fn discount_percent(initial_cents: i64, final_cents: i64) -> i64 {
+    if initial_cents <= 0 || final_cents >= initial_cents {
+        return 0;
+    }
+
+    ((((initial_cents - final_cents) as f64 / initial_cents as f64) * 100.0).round()) as i64
 }
 
 pub fn parse_player_achievements(

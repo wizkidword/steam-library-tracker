@@ -1,5 +1,5 @@
-mod commands;
 pub mod alerts;
+mod commands;
 pub mod config;
 pub mod db;
 pub mod error;
@@ -17,6 +17,7 @@ pub fn run() {
             commands::load_setup_status,
             commands::refresh_now,
             commands::save_setup,
+            commands::search_steam_deals,
             commands::send_test_notification
         ])
         .setup(|app| {

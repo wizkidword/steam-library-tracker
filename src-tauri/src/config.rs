@@ -295,6 +295,16 @@ impl<S: SecretStore, T: SettingsStore> SettingsService<S, T> {
             itad_api_key,
         })
     }
+
+    pub async fn load_itad_api_key(&self) -> Result<String, AppError> {
+        self.secrets
+            .get_secret(ITAD_API_KEY)
+            .await?
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| {
+                AppError::Config("IsThereAnyDeal API key is required before search".into())
+            })
+    }
 }
 
 impl SettingsService<InMemorySecrets, InMemorySettings> {

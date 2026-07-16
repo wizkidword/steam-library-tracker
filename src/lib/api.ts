@@ -29,6 +29,10 @@ export function refreshNow(): Promise<DashboardPayload> {
   return invoke<DashboardPayload>("refresh_now");
 }
 
+export function searchSteamDeals(query: string): Promise<WishlistDeal[]> {
+  return invoke<WishlistDeal[]>("search_steam_deals", { query });
+}
+
 export function loadSetupStatus(): Promise<SetupStatus> {
   return invoke<SetupStatus>("load_setup_status");
 }

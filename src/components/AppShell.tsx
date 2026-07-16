@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { BarChart3, Bell, Gamepad2, History, ListChecks, Settings, Star, Trophy } from "lucide-react";
+import { BarChart3, Bell, Gamepad2, History, ListChecks, Search, Settings, Star, Trophy } from "lucide-react";
 
-export type AppSection = "wishlist" | "library" | "unplayed" | "achievements" | "stats" | "history" | "settings";
+export type AppSection = "wishlist" | "search" | "library" | "unplayed" | "achievements" | "stats" | "history" | "settings";
 
 const navItems: Array<{ id: AppSection; label: string; icon: ReactNode }> = [
   { id: "wishlist", label: "Wishlist Deals", icon: <Star size={17} /> },
+  { id: "search", label: "Game Search", icon: <Search size={17} /> },
   { id: "library", label: "Library", icon: <Gamepad2 size={17} /> },
   { id: "unplayed", label: "Unplayed", icon: <ListChecks size={17} /> },
   { id: "achievements", label: "Achievements", icon: <Trophy size={17} /> },

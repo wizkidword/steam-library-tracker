@@ -547,6 +547,42 @@ select {
   width: 100%;
 }
 
+.search-panel {
+  display: grid;
+  gap: 8px;
+  border: 1px solid #d8e0eb;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 14px;
+}
+
+.search-panel label {
+  color: #334155;
+  font-weight: 800;
+}
+
+.search-row {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) max-content;
+  gap: 10px;
+  align-items: center;
+}
+
+.search-row input {
+  min-width: 0;
+  min-height: 40px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  color: #17202f;
+  padding: 9px 11px;
+}
+
+.search-summary {
+  margin: 0;
+  color: #526074;
+  font-weight: 800;
+}
+
 .data-table {
   width: 100%;
   border-collapse: collapse;

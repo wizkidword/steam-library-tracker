@@ -10,7 +10,7 @@ use crate::models::{
     AchievementSummaryDto, DashboardPayloadDto, LibraryGameDto, MoneyDto, PriceOptionDto,
     StatSnapshotDto, SyncRunDto, WishlistDealDto,
 };
-use crate::steam::SteamClient;
+use crate::steam::{SteamClient, SteamSearchItem, SteamStorePrice};
 
 #[async_trait]
 pub trait RefreshProviders: Clone + Send + Sync + 'static {
@@ -152,6 +152,67 @@ impl SteamItadProviders {
             itad_api_key,
         }
     }
+
+    pub fn for_search(itad_api_key: String) -> Self {
+        Self {
+            steam: SteamClient::new(),
+            itad: ItadClient::new(),
+            steam_id: String::new(),
+            steam_api_key: String::new(),
+            itad_api_key,
+        }
+    }
+
+    pub async fn search_steam_deals(&self, query: &str) -> Result<Vec<WishlistDealDto>, AppError> {
+        let query = query.trim();
+        if query.len() < 2 {
+            return Ok(vec![]);
+        }
+
+        let search_items = self.steam.search_store(query).await?;
+        self.deals_for_store_items(search_items).await
+    }
+
+    async fn deals_for_store_items(
+        &self,
+        search_items: Vec<SteamSearchItem>,
+    ) -> Result<Vec<WishlistDealDto>, AppError> {
+        let app_ids = search_items
+            .iter()
+            .map(|item| item.app_id)
+            .collect::<Vec<_>>();
+        let itad_mappings = self
+            .itad
+            .lookup_steam_appids(&app_ids, &self.itad_api_key)
+            .await?;
+        let itad_game_ids = itad_mappings.values().cloned().collect::<Vec<_>>();
+        let prices = self
+            .itad
+            .prices_for_game_ids(&itad_game_ids, &self.itad_api_key)
+            .await?;
+        let prices_by_game_id = prices
+            .into_iter()
+            .map(|price| (price.game_id.clone(), price))
+            .collect::<HashMap<_, _>>();
+        let last_refreshed_iso = Utc::now().to_rfc3339();
+
+        Ok(search_items
+            .into_iter()
+            .map(|item| {
+                let itad_price = itad_mappings
+                    .get(&item.app_id)
+                    .and_then(|game_id| prices_by_game_id.get(game_id));
+                wishlist_deal_from_prices(
+                    item.app_id,
+                    item.title,
+                    item.capsule_url,
+                    item.price.as_ref(),
+                    itad_price,
+                    &last_refreshed_iso,
+                )
+            })
+            .collect())
+    }
 }
 
 #[async_trait]
@@ -195,25 +256,25 @@ impl RefreshProviders for SteamItadProviders {
                 .get_store_details(item.app_id)
                 .await
                 .unwrap_or(None);
-            let steam_price = store_details.as_ref().and_then(|details| {
-                details.price.as_ref().map(|price| MoneyDto {
-                    amount_cents: price.amount_cents,
-                    currency: "USD".into(),
-                })
-            });
+            let steam_price = store_details
+                .as_ref()
+                .and_then(|details| details.price.as_ref());
             let itad_price = itad_mappings
                 .get(&item.app_id)
                 .and_then(|game_id| prices_by_game_id.get(game_id));
+            let title = store_details
+                .as_ref()
+                .map(|details| details.title.clone())
+                .unwrap_or(item.title);
+            let capsule_url = store_details
+                .as_ref()
+                .and_then(|details| details.capsule_url.clone())
+                .or(item.capsule_url);
 
             deals.push(wishlist_deal_from_prices(
                 item.app_id,
-                store_details
-                    .as_ref()
-                    .map(|details| details.title.clone())
-                    .unwrap_or(item.title),
-                store_details
-                    .and_then(|details| details.capsule_url)
-                    .or(item.capsule_url),
+                title,
+                capsule_url,
                 steam_price,
                 itad_price,
                 &last_refreshed_iso,
@@ -243,11 +304,23 @@ fn wishlist_deal_from_prices(
     app_id: i64,
     title: String,
     capsule_url: Option<String>,
-    steam_price: Option<MoneyDto>,
+    steam_store_price: Option<&SteamStorePrice>,
     itad_price: Option<&ItadPriceOverview>,
     last_refreshed_iso: &str,
 ) -> WishlistDealDto {
-    let price_options = price_options_from_sources(app_id, steam_price.as_ref(), itad_price);
+    let steam_price = steam_store_price.map(|price| MoneyDto {
+        amount_cents: price.amount_cents,
+        currency: "USD".into(),
+    });
+    let steam_discount_percent = steam_store_price
+        .map(|price| price.discount_percent)
+        .unwrap_or(0);
+    let price_options = price_options_from_sources(
+        app_id,
+        steam_price.as_ref(),
+        steam_discount_percent,
+        itad_price,
+    );
     let best_option = price_options
         .iter()
         .min_by_key(|option| option.price.amount_cents);
@@ -288,6 +361,7 @@ fn wishlist_deal_from_prices(
 fn price_options_from_sources(
     app_id: i64,
     steam_price: Option<&MoneyDto>,
+    steam_discount_percent: i64,
     itad_price: Option<&ItadPriceOverview>,
 ) -> Vec<PriceOptionDto> {
     let mut options = Vec::new();
@@ -297,7 +371,7 @@ fn price_options_from_sources(
             store: "Steam".to_string(),
             price: steam_price.clone(),
             url: steam_store_url(app_id),
-            discount_percent: 0,
+            discount_percent: steam_discount_percent,
             is_steam: true,
         });
     }

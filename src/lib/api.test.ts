@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { loadDashboard, loadSetupStatus, refreshNow, saveSetup, sendTestNotification } from "./api";
+import { loadDashboard, loadSetupStatus, refreshNow, saveSetup, searchSteamDeals, sendTestNotification } from "./api";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -58,6 +58,16 @@ describe("refreshNow", () => {
 
     await expect(refreshNow()).resolves.toEqual({ wishlistDeals: [], libraryGames: [], syncRuns: [] });
     expect(invoke).toHaveBeenCalledWith("refresh_now");
+  });
+});
+
+describe("searchSteamDeals", () => {
+  it("invokes the backend search command with the query", async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    vi.mocked(invoke).mockResolvedValue([]);
+
+    await expect(searchSteamDeals("hades")).resolves.toEqual([]);
+    expect(invoke).toHaveBeenCalledWith("search_steam_deals", { query: "hades" });
   });
 });
 

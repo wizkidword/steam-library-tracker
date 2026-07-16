@@ -3,6 +3,7 @@ import { AppShell, type AppSection } from "./components/AppShell";
 import { AchievementsView } from "./features/achievements/AchievementsView";
 import { HistoryView } from "./features/history/HistoryView";
 import { LibraryView } from "./features/library/LibraryView";
+import { GameSearchView } from "./features/search/GameSearchView";
 import { SettingsView } from "./features/settings/SettingsView";
 import { StatsView } from "./features/stats/StatsView";
 import { UnplayedView } from "./features/unplayed/UnplayedView";
@@ -34,6 +35,7 @@ export default function App() {
         <div className="status-banner error">{error}. Showing cached data when available.</div>
       )}
       {activeSection === "wishlist" && <WishlistDealsView deals={wishlistDeals} isRefreshing={isRefreshing} onRefresh={refresh} />}
+      {activeSection === "search" && <GameSearchView />}
       {activeSection === "library" && <LibraryView games={libraryGames} />}
       {activeSection === "unplayed" && <UnplayedView games={libraryGames} />}
       {activeSection === "achievements" && <AchievementsView games={libraryGames} />}
